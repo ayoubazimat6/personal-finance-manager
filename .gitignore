@@ -1,0 +1,35 @@
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+
+# Secrets et environnements réels
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Données personnelles : sauvegardes et exports ne vont jamais dans le dépôt
+*.csv
+*.dump
+*.backup
+*.sqlite
+sauvegarde-*
+export-*
+/exports/
+/backups/
+/private/
+
+# Supabase local
+supabase/.temp/
+supabase/.branches/
+supabase/.env
+
+.vercel/
+.DS_Store
+.idea/
+.vscode/
+*.log
+*.tsbuildinfo
