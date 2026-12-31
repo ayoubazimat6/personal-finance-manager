@@ -94,7 +94,7 @@ begin
   end if;
   if tg_op = 'UPDATE' then
     if new.archived_at is not null and old.archived_at is null and public.account_balance(new.id) <> 0 then
-      raise exception 'Videz ce compte par un transfert avant de l''archiver : son solde doit être à zéro.' using errcode = 'P0001';
+      raise exception 'Vide ce compte par un transfert avant de l''archiver : son solde doit être à zéro.' using errcode = 'P0001';
     end if;
     if new.opening_date > old.opening_date and exists (
       select 1 from public.transactions t
@@ -121,7 +121,7 @@ begin
   for acc in select a.name, a.opening_date, a.archived_at from public.accounts a
              where a.user_id = new.user_id and a.id in (new.account_id, new.to_account_id) loop
     if new.date < acc.opening_date then
-      raise exception 'Cette date précède le solde de départ du compte « % » (%). Avancez d''abord la date de départ du compte.',
+      raise exception 'Cette date précède le solde de départ du compte « % » (%). Choisis d''abord une date de départ plus ancienne pour ce compte.',
         acc.name, to_char(acc.opening_date, 'DD/MM/YYYY') using errcode = 'P0001';
     end if;
     if acc.archived_at is not null then
@@ -148,13 +148,13 @@ begin
   if tg_op = 'DELETE' then
     -- Profondeur > 1 : suppression en cascade depuis le crédit, le remboursement ou le compte utilisateur.
     if pg_trigger_depth() = 1 then
-      raise exception 'Cette opération est liée à un crédit : modifiez-la depuis le module Dettes et crédits.' using errcode = 'P0001';
+      raise exception 'Cette opération est liée à un crédit : modifie-la depuis le module Dettes et crédits.' using errcode = 'P0001';
     end if;
     return old;
   end if;
   if (new.type, new.amount, new.date, new.loan_id, new.loan_payment_id, new.account_id)
      is distinct from (old.type, old.amount, old.date, old.loan_id, old.loan_payment_id, old.account_id) then
-    raise exception 'Cette opération est liée à un crédit : modifiez-la depuis le module Dettes et crédits.' using errcode = 'P0001';
+    raise exception 'Cette opération est liée à un crédit : modifie-la depuis le module Dettes et crédits.' using errcode = 'P0001';
   end if;
   return new;
 end $$;
@@ -167,7 +167,7 @@ language plpgsql set search_path = '' as $$
 begin
   if (new.type, new.amount, new.date) is distinct from (old.type, old.amount, old.date)
      and exists (select 1 from public.goal_allocations g where g.transaction_id = old.id) then
-    raise exception 'Ce transfert alimente un objectif : supprimez-le puis refaites la contribution.' using errcode = 'P0001';
+    raise exception 'Ce transfert alimente un objectif : supprime-le puis refais la contribution.' using errcode = 'P0001';
   end if;
   return new;
 end $$;
@@ -184,7 +184,7 @@ begin
   if tg_op = 'UPDATE' then
     if (new.loan_id, new.kind, new.date, new.principal, new.interest, new.fees, new.account_id)
        is distinct from (old.loan_id, old.kind, old.date, old.principal, old.interest, old.fees, old.account_id) then
-      raise exception 'Un remboursement ne se modifie pas : supprimez-le puis enregistrez-le à nouveau.' using errcode = 'P0001';
+      raise exception 'Un remboursement ne se modifie pas : supprime-le puis enregistre-le à nouveau.' using errcode = 'P0001';
     end if;
     return new;
   end if;

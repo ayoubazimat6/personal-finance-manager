@@ -20,7 +20,7 @@ begin
 
   if v.origin = 'cash' then
     if p_account_id is null then
-      raise exception 'Choisissez le compte par lequel l''argent est passé.' using errcode = 'P0001';
+      raise exception 'Choisis le compte par lequel l''argent est passé.' using errcode = 'P0001';
     end if;
     insert into public.transactions (type, amount, date, account_id, loan_id, description)
     values (case v.direction when 'owed' then 'debt_in' else 'lend_out' end,
