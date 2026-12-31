@@ -29,7 +29,7 @@ Les tests refusent toute base distante. `tests/e2e/demo.sql` remplit une base lo
 
 ## État
 
-Fait et testé en local : les huit modules, l'authentification complète (confirmation, mot de passe oublié, TOTP), la RLS, la sauvegarde et la restauration, la PWA.
+Fait et testé, en local puis à chaque envoi par GitHub Actions sur la pile Supabase officielle : les huit modules, l'authentification complète (confirmation, mot de passe oublié, TOTP), la RLS, la sauvegarde et la restauration, la PWA.
 
 | Vérification | Résultat au 31/12/2026 |
 |---|---|

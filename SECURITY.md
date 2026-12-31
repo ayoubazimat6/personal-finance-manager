@@ -24,7 +24,7 @@ Côté application : CSP stricte sans script ni style en ligne, HTTPS forcé, au
 | 7 | Session exigée pour toute donnée | jeton absent, sans identité ou falsifié : refusé |
 | 8 | Inscription fermée en production | verrou en base testé ; **réglage Supabase à faire puis à contrôler** avec `supabase/production_check.sql` |
 
-Ces tests portent sur une pile Supabase locale. Ils ne prouvent rien sur TON projet en ligne tant que `supabase/production_check.sql` n'y a pas affiché « OK » partout.
+Ces tests portent sur une pile Supabase jetable (en local et dans GitHub Actions). Ils ne prouvent rien sur TON projet en ligne tant que `supabase/production_check.sql` n'y a pas affiché « OK » partout.
 
 ## Ce que l'application ne protège pas
 
