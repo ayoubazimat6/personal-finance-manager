@@ -1,0 +1,110 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/hanken-grotesk';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #ffffff;
+  --sunken: #f3f3fb;
+  --raised: #ffffff;
+  --line: #e2e2f0;
+  --line-strong: #c5c5da;
+  --ink: #1b1a3d;
+  --muted: #5d5c7d;
+  --accent: #4b3fd1;
+  --accent-soft: #ebe9fc;
+  --on-accent: #ffffff;
+  --income: #00b894;
+  --expense: #f47230;
+  --savings: #257de0;
+  --goal: #f2a600;
+  --highlight: #4b3fd1;
+  --good: #006c3a;
+  --good-mark: #0aac23;
+  --warn: #8a5a00;
+  --warn-mark: #fbb315;
+  --bad: #b8232a;
+  --bad-mark: #dc3c3d;
+  color-scheme: light;
+}
+.dark {
+  --bg: #111327;
+  --sunken: #0c0e1f;
+  --raised: #1a1d38;
+  --line: #2a2d4d;
+  --line-strong: #454870;
+  --ink: #eeeefa;
+  --muted: #a4a5c6;
+  --accent: #a79ffa;
+  --accent-soft: #28275a;
+  --on-accent: #14122f;
+  --income: #00a888;
+  --expense: #e76624;
+  --savings: #338ced;
+  --goal: #d28e05;
+  --highlight: #9887ef;
+  --good: #53c57c;
+  --warn: #f2bb4b;
+  --bad: #ff8d8b;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: 'Hanken Grotesk Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --color-bg: var(--bg);
+  --color-sunken: var(--sunken);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-income: var(--income);
+  --color-expense: var(--expense);
+  --color-savings: var(--savings);
+  --color-goal: var(--goal);
+  --color-highlight: var(--highlight);
+  --color-good: var(--good);
+  --color-good-mark: var(--good-mark);
+  --color-warn: var(--warn);
+  --color-warn-mark: var(--warn-mark);
+  --color-bad: var(--bad);
+  --color-bad-mark: var(--bad-mark);
+}
+
+@layer base {
+  *, ::before, ::after { border-color: var(--line); }
+  html { background: var(--bg); -webkit-text-size-adjust: 100%; }
+  body { font-family: var(--font-sans); color: var(--ink); background: var(--bg); font-size: 1rem; line-height: 1.5; -webkit-font-smoothing: antialiased; overscroll-behavior-y: none; }
+  h1, h2, h3 { text-wrap: balance; }
+  button, [role='button'], summary, select { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* 16 px minimum : iOS zoome sinon sur le champ */
+  input, select, textarea { font-size: 1rem; }
+  input[type='search']::-webkit-search-cancel-button { display: none; }
+}
+
+@layer components {
+  .field { @apply block h-12 w-full rounded-lg border border-line-strong bg-raised px-3 text-ink placeholder:text-muted; }
+  textarea.field { @apply h-auto min-h-20 py-2.5; }
+  select.field { @apply appearance-none pr-9; background-image: url('/icons/chevron.svg'); background-repeat: no-repeat; background-position: right 0.75rem center; }
+  .row-link { @apply -mx-3 flex min-h-14 items-center gap-3 px-3 py-2.5 text-left hover:bg-sunken; }
+  .divided > * + * { border-top: 1px solid var(--line); }
+}
+
+dialog.sheet { margin: auto auto 0; width: 100%; max-width: 100%; max-height: 92dvh; border-radius: 1.25rem 1.25rem 0 0; padding: 0; background: var(--bg); color: var(--ink); overscroll-behavior: contain; }
+dialog.sheet::backdrop { background: rgb(12 11 40 / 0.55); }
+@media (min-width: 640px) { dialog.sheet { margin: auto; width: 30rem; border-radius: 1.25rem; max-height: 86dvh; } }
+@media (prefers-reduced-motion: no-preference) {
+  dialog.sheet[open] { animation: sheet-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  dialog.sheet[open]::backdrop { animation: fade-in 0.18s ease-out; }
+}
+@keyframes sheet-in { from { transform: translateY(1.5rem); opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }
+
+.recharts-surface:focus, .recharts-wrapper *:focus { outline: none; }
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
