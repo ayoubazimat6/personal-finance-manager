@@ -38,6 +38,8 @@ Fait et testé, en local puis à chaque envoi par GitHub Actions sur la pile Sup
 | Parcours complets et attaques de l'API | 19 tests, en-têtes de production actifs |
 | Accessibilité (axe, WCAG AA, clair et sombre) | aucune violation sur 14 vues |
 
-Reste à faire par le propriétaire : créer le projet Supabase, déployer, fermer les inscriptions, passer `production_check.sql` (voir `docs/INSTALLATION.md`).
+Production (31/12/2026) : base Supabase dédiée créée à Paris, schéma identique à celui des tests (empreintes comparées objet par objet), application déployée sur Vercel, lecture anonyme refusée par l'API en ligne.
+
+Reste à faire par le propriétaire : adresses de redirection dans Supabase, création du compte, fermeture des inscriptions, double authentification, puis `supabase/production_check.sql` (voir `docs/INSTALLATION.md`, étapes 2.4 et 3).
 
 Pistes : import CSV, pièces jointes, notifications, autres langues.
