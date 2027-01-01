@@ -14,7 +14,8 @@ Elle répond à ces questions : combien ai-je vraiment ? où part mon argent ? c
 | Budgets | Global, par catégorie et sous-catégorie, seuils réglables, report automatique |
 | Objectifs | Effort mensuel, date estimée, priorités, solutions si la date est menacée |
 | Dettes et prêts | Capital, intérêts et frais séparés, remboursements partiels ou anticipés |
-| Calendrier | Opérations récurrentes : rien n'est réel sans confirmation |
+| Darets | Plusieurs épargnes collectives : tours, cagnotte, ce qui reste à cotiser |
+| Calendrier | Charges fixes et échéances, avec rappels sur le téléphone : rien n'est réel sans confirmation |
 | Analyses | Dépenses, épargne, patrimoine, prévisions à 12 mois, santé financière expliquée |
 | Réglages | Double authentification, sauvegarde et restauration, export CSV, thème |
 

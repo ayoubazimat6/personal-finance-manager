@@ -29,17 +29,17 @@ Les tests refusent toute base distante. `tests/e2e/demo.sql` remplit une base lo
 
 ## État
 
-Fait et testé, en local puis à chaque envoi par GitHub Actions sur la pile Supabase officielle : les huit modules, l'authentification complète (confirmation, mot de passe oublié, TOTP), la RLS, la sauvegarde et la restauration, la PWA.
+Fait et testé, en local puis à chaque envoi par GitHub Actions sur la pile Supabase officielle : les modules, darets comprises, l'authentification complète (confirmation, mot de passe oublié, TOTP), la RLS, la sauvegarde et la restauration, la PWA.
 
-| Vérification | Résultat au 31/12/2026 |
+| Vérification | Résultat au 01/01/2027 |
 |---|---|
-| Moteur financier | 44 tests |
-| Sécurité et intégrité en base | 119 contrôles |
-| Parcours complets et attaques de l'API | 19 tests, en-têtes de production actifs |
+| Moteur financier | 50 tests |
+| Sécurité et intégrité en base | 154 contrôles |
+| Parcours complets et attaques de l'API | 21 tests, en-têtes de production actifs |
 | Accessibilité (axe, WCAG AA, clair et sombre) | aucune violation sur 14 vues |
 
 Production (31/12/2026) : base Supabase dédiée créée à Paris, schéma identique à celui des tests (empreintes comparées objet par objet), application déployée sur Vercel, lecture anonyme refusée par l'API en ligne.
 
 Reste à faire par le propriétaire : adresses de redirection dans Supabase, création du compte, fermeture des inscriptions, double authentification, puis `supabase/production_check.sql` (voir `docs/INSTALLATION.md`, étapes 2.4 et 3).
 
-Pistes : import CSV, pièces jointes, notifications, autres langues.
+Pistes : import CSV, pièces jointes, autres langues.

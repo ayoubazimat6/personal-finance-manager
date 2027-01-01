@@ -37,12 +37,23 @@ Domaine personnalisé pour Supabase ? Ajoute-le à `connect-src` dans `vercel.js
 4. Dans l'application, Réglages : active la **double authentification**.
 5. SQL Editor : exécute `supabase/production_check.sql`. Les 8 lignes doivent afficher **OK**.
 
-## 4. Installer sur le téléphone
+## 4. Activer les rappels
+
+1. Déploie la fonction `supabase/functions/rappels` sous le nom `rappels`, **sans** vérification JWT (elle vérifie son propre secret) : `supabase functions deploy rappels --no-verify-jwt`.
+2. SQL Editor, avec l'adresse de ton projet et celle de l'application :
+
+   ```sql
+   select private.configure_reminders('https://TON-PROJET.supabase.co/functions/v1/rappels', 'https://ton-app.vercel.app');
+   ```
+
+3. Dans l'application, Réglages > Rappels : active, puis envoie une notification d'essai.
+
+## 5. Installer sur le téléphone
 
 - Android (Chrome) : menu, « Installer l'application ».
 - iPhone (Safari) : Partager, « Sur l'écran d'accueil ».
 
-## 5. Dépôt GitHub
+## 6. Dépôt GitHub
 
 Avant de le rendre public : `npm run audit:secrets` doit être propre. Puis Settings > General > Change visibility. Dans Settings > Advanced Security, active secret scanning, push protection, les alertes Dependabot et le signalement privé de vulnérabilités.
 

@@ -14,6 +14,8 @@ Tout vit dans `src/lib/finance/`, testé par `tests/unit/`. Les montants sont de
 | Capital remboursé | − | | | dette − | = |
 | Argent prêté | − | | | créance + | = |
 | Capital récupéré | + | | | créance − | = |
+| Cotisation de daret | − | | | créance + ou dette − | = |
+| Cagnotte de daret | + | | | créance − ou dette + | = |
 | Intérêts et frais | ± | + si reçus | + si payés | | ± |
 | Achat financé à crédit | = | | + (le jour de l'achat) | dette + | − |
 | Correction du capital | = | | | ± | ± |
@@ -29,6 +31,13 @@ Tout vit dans `src/lib/finance/`, testé par `tests/unit/`. Les montants sont de
 - **Épargne libre** = comptes d'épargne − réservé (minimum 0).
 - **Capital restant** = capital à l'enregistrement − capital remboursé − corrections. Les intérêts futurs n'y sont pas.
 - **Patrimoine net** = solde total − dettes + créances.
+
+## Darets
+
+- **Cagnotte** = cotisation × nombre de personnes.
+- **Position** = versé − reçu, y compris avant le suivi. Positive, elle s'ajoute à « On me doit » ; négative, à « Je dois ».
+- Une daret complète revient à zéro : elle ne change jamais le patrimoine, seulement le moment où l'argent est disponible.
+- **Prévisions** : chaque cotisation restante et la cagnotte, si le tour est connu.
 
 ## Période
 

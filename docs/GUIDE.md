@@ -25,6 +25,9 @@ Tu veux saisir des mois passés ? Donne au compte une date de départ plus ancie
 | Utiliser l'argent d'un objectif | Objectif > Verser ou libérer > Libérer, puis saisis la dépense |
 | Prêter de l'argent | Dettes et prêts > On me doit > Ajouter |
 | Payer en plusieurs fois | Dettes et prêts > Je dois > « achat payé en plusieurs fois » |
+| Suivre une daret | Plus > Darets > Nouvelle daret |
+| Reprendre une daret déjà commencée | Même écran, « Cette daret a déjà commencé » |
+| Être prévenu avant le loyer ou la salle de sport | Plus > Calendrier > Activer les rappels, puis Planifier |
 | Rembourser en avance | Ouvre le crédit > Rembourser > Tout solder |
 | Savoir si tu peux te permettre un achat | Analyses > Prévisions |
 | Changer un budget pour un seul mois | Budgets > touche la ligne > « Seulement pour… » |
@@ -35,4 +38,4 @@ Regarde Analyses, ajuste tes budgets, télécharge une sauvegarde.
 
 ## Limites de cette version
 
-Pas de connexion bancaire, d'import de relevés, de pièces jointes ni de notifications sur le téléphone : les rappels s'affichent dans l'application. Interface en français. Une seule devise à la fois. Une connexion internet est nécessaire.
+Pas de connexion bancaire, d'import de relevés, ni de pièces jointes. Sur iPhone, les notifications exigent l'application installée sur l'écran d'accueil. Interface en français. Une seule devise à la fois. Une connexion internet est nécessaire.

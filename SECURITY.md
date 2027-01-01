@@ -11,11 +11,13 @@ Le code et la clé publique Supabase sont visibles de tous. Rien ne repose sur l
 
 Côté application : CSP stricte sans script ni style en ligne, HTTPS forcé, aucune ressource tierce, aucune télémétrie, erreurs traduites sans détail technique, cellules CSV neutralisées contre les formules. La construction s'arrête si une clé `sb_secret_` ou `service_role` se trouve dans une variable publique.
 
+**Rappels.** La fonction `rappels` refuse tout appel sans le secret connu de la base seule. Ce secret et la clé d'envoi sont générés sur place, rangés dans le schéma `private`, jamais affichés ni versionnés. Les messages sont chiffrés jusqu'au téléphone ; par défaut ils contiennent le nom de l'échéance, pas le montant.
+
 ## Critères d'acceptation et preuves
 
 | # | Critère | Vérifié par |
 |---|---|---|
-| 1 | Un visiteur non connecté ne lit rien | `database.test.sql` (refus sur les 13 tables), `api-security.spec.ts` |
+| 1 | Un visiteur non connecté ne lit rien | `database.test.sql` (refus sur les 15 tables), `api-security.spec.ts` |
 | 2 | Un autre compte connecté ne lit rien | idem, avec une vraie identité étrangère |
 | 3 | Il ne modifie ni ne supprime rien | idem, données du propriétaire relues intactes |
 | 4 | Aucun secret dans le code public | `npm run audit:secrets` : fichiers, historique, `dist/` |
