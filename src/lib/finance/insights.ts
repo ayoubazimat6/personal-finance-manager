@@ -5,6 +5,7 @@ import { loanRemaining, situation } from './balances';
 import { monthBudget } from './budgets';
 import { byCategory, change, comparablePeriod, completeMonths, flows } from './flows';
 import { baseline, project } from './forecast';
+import { daretViews } from './darets';
 import { goalsProgress } from './goals';
 import { pendingUntil } from './recurrence';
 
@@ -41,6 +42,12 @@ export function insights(data: FinanceData): Insight[] {
     if (loan.status === 'closed' || !loan.due_date || loan.due_date >= data.today) continue;
     const rest = money(loanRemaining(loan, data.loanPayments));
     add(`loan-${loan.id}`, 'warning', loan.direction === 'owed' ? `« ${loan.name} » : l'échéance est passée, il reste ${rest} à rembourser.` : `${loan.counterparty} devait te rendre ${rest} avant le ${dayShort(loan.due_date)}.`, `/dettes/${loan.id}`);
+  }
+
+  for (const v of daretViews(data)) {
+    const to = `/darets/${v.daret.id}`;
+    if (v.payout.occurrence?.status === 'planned' && v.payout.date && v.payout.date <= addDays(data.today, 14)) add(`daret-${v.daret.id}`, 'good', `Daret « ${v.daret.name} » : ton tour arrive le ${dayShort(v.payout.date)}, tu reçois ${money(v.pot)}.`, to);
+    else if (v.position < 0 && v.remainingToPay > 0) add(`daret-${v.daret.id}`, 'info', `Daret « ${v.daret.name} » : cagnotte déjà reçue, garde ${money(v.remainingToPay)} pour les cotisations restantes.`, to);
   }
 
   // Budgets

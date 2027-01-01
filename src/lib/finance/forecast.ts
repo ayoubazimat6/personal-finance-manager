@@ -1,6 +1,6 @@
 import type { Cents, FinanceData, IsoDate, Transaction } from '../../types/domain';
 import { addDays, addMonths, daysBetween, endOfMonth } from '../dates';
-import { firstDate, isSavings, situation } from './balances';
+import { daretPosition, firstDate, isSavings, situation } from './balances';
 import { pendingUntil, type Occurrence } from './recurrence';
 
 /*
@@ -60,6 +60,9 @@ export function occurrenceEffect(data: FinanceData, o: Occurrence): Effect {
     case 'income': move(rule.account_id, amount); e.income = amount; break;
     case 'expense': move(rule.account_id, -amount); e.expenses = amount; break;
     case 'transfer': move(rule.account_id, -amount); move(rule.to_account_id, amount); break;
+    // Ni dépense ni revenu : l'argent change seulement de place, le patrimoine reste le même.
+    case 'daret_payment': move(rule.account_id, -amount); break;
+    case 'daret_payout': move(rule.account_id, amount); break;
     case 'goal_contribution':
       if (rule.to_account_id) { move(rule.account_id, -amount); move(rule.to_account_id, amount); }
       e.reserved = amount;
@@ -94,11 +97,19 @@ export function project(data: FinanceData, until: IsoDate, { includeHabitualInco
   const base = baseline(data);
   const pending = pendingUntil(data, until);
   const state = { total: now.total, current: now.current, savings: now.savings, reserved: now.reserved, saved: 0, owed: now.owed };
+  const positions = new Map(data.darets.map((d) => [d.id, daretPosition(d, data.transactions)]));
   const points: ProjectionPoint[] = [];
   let i = 0;
   for (let day = 0, date = data.today; date <= until; day++, date = addDays(data.today, day)) {
     while (i < pending.length && pending[i]!.date <= date) {
-      const e = occurrenceEffect(data, pending[i++]!);
+      const o = pending[i++]!;
+      const e = occurrenceEffect(data, o);
+      if (o.rule.daret_id) {
+        const before = positions.get(o.rule.daret_id) ?? 0;
+        const after = before - e.total;
+        positions.set(o.rule.daret_id, after);
+        e.debt = Math.max(0, -after) - Math.max(0, -before);
+      }
       state.total += e.total;
       state.current += e.current;
       state.savings += e.savings;

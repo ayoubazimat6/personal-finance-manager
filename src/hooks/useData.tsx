@@ -8,7 +8,7 @@ import { errorMessage } from '../services/errors';
 import type { Cents, FinanceData, IsoDate } from '../types/domain';
 import { useToast } from '../components/Toast';
 
-const TABLES = ['app_settings', 'accounts', 'categories', 'income_sources', 'transactions', 'budgets', 'savings_goals', 'goal_allocations', 'loans', 'loan_payments', 'recurring_transactions', 'recurring_occurrences'] as const;
+const TABLES = ['app_settings', 'accounts', 'categories', 'income_sources', 'transactions', 'budgets', 'savings_goals', 'goal_allocations', 'loans', 'loan_payments', 'recurring_transactions', 'recurring_occurrences', 'darets'] as const;
 
 const DataContext = createContext<FinanceData | null>(null);
 
@@ -32,10 +32,10 @@ export function DataProvider({ children, loading, failed, denied }: { children: 
   const versions = results.map((r) => r.dataUpdatedAt).join();
   const data = useMemo<FinanceData | null>(() => {
     if (!settings || !today || results.some((r) => !r.data)) return null;
-    const [, accounts, categories, sources, transactions, budgets, goals, allocations, loans, loanPayments, rules, occurrences] = results.map((r) => r.data) as [unknown, FinanceData['accounts'], FinanceData['categories'], FinanceData['sources'], FinanceData['transactions'], FinanceData['budgets'], FinanceData['goals'], FinanceData['allocations'], FinanceData['loans'], FinanceData['loanPayments'], FinanceData['rules'], FinanceData['occurrences']];
+    const [, accounts, categories, sources, transactions, budgets, goals, allocations, loans, loanPayments, rules, occurrences, darets] = results.map((r) => r.data) as [unknown, FinanceData['accounts'], FinanceData['categories'], FinanceData['sources'], FinanceData['transactions'], FinanceData['budgets'], FinanceData['goals'], FinanceData['allocations'], FinanceData['loans'], FinanceData['loanPayments'], FinanceData['rules'], FinanceData['occurrences'], FinanceData['darets']];
     const bySort = <T extends { sort_order: number; name: string }>(list: T[]) => [...list].sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name, 'fr'));
-    return { today, settings, accounts: bySort(accounts), categories: bySort(categories), sources: [...sources].sort((a, b) => a.name.localeCompare(b.name, 'fr')), transactions, budgets, goals, allocations, loans, loanPayments, rules, occurrences };
-    // versions résume l'état des douze requêtes
+    return { today, settings, accounts: bySort(accounts), categories: bySort(categories), sources: [...sources].sort((a, b) => a.name.localeCompare(b.name, 'fr')), transactions, budgets, goals, allocations, loans, loanPayments, rules, occurrences, darets };
+    // versions résume l'état des treize requêtes
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [versions, today, settings]);
 
@@ -70,6 +70,7 @@ const RELATED: Partial<Record<TableName, TableName[]>> = {
   recurring_transactions: ['recurring_occurrences'],
   recurring_occurrences: ['transactions', 'loan_payments', 'loans', 'goal_allocations'],
   categories: ['budgets'],
+  darets: ['transactions', 'recurring_transactions', 'recurring_occurrences'],
 };
 
 /** Exécute une écriture, recharge les tables touchées, annonce le résultat. Renvoie true si tout a réussi. */

@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { Button, ConfirmSheet, FormSheet, Page, RowLink, Section, Segmented, SelectField, TextField } from '../components/ui';
 import { useToast } from '../components/Toast';
+import { ReminderSettings } from '../features/reminders/Reminders';
 import { MfaSettings } from '../features/settings/MfaSettings';
 import { useAction, useData } from '../hooks/useData';
 import { useTheme, type Theme } from '../hooks/useTheme';
@@ -58,6 +59,7 @@ export default function SettingsPage() {
           <dl className="divided">{[['Alertes de budget', `${s.budget_info_pct} %, ${s.budget_warning_pct} %, ${s.budget_limit_pct} %`], ["Objectif de taux d'épargne", `${s.savings_rate_target} %`], ["Réserve d'urgence visée", `${s.emergency_months} mois de dépenses`]].map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-3"><dt>{k}</dt><dd className="text-right font-semibold">{v}</dd></div>)}</dl>
           <Button variant="secondary" className="mt-3" onClick={() => setSheet('thresholds')}>Modifier ces repères</Button>
         </Section>
+        <Section title="Rappels"><ReminderSettings /></Section>
         <Section title="Organisation"><div className="divided"><RowLink to="/categories" title="Catégories" detail="Ajouter, renommer, classer, archiver" /><RowLink to="/comptes" title="Comptes" detail="Banque, espèces, épargne" /></div></Section>
         <Section title="Sécurité">
           <MfaSettings />
@@ -83,7 +85,7 @@ export default function SettingsPage() {
 
       {sheet === 'password' && <PasswordSheet onClose={() => setSheet(null)} />}
       {sheet === 'thresholds' && <ThresholdSheet settings={s} onClose={() => setSheet(null)} />}
-      {sheet === 'wipe' && <ConfirmSheet title="Effacer toutes tes données ?" confirm="Tout effacer" typeToConfirm="EFFACER" busy={busy} onClose={() => setSheet(null)} onConfirm={async () => { if (await run(async () => { await api.deleteAllData(); await api.restoreDefaultCategories(); }, { done: 'Données effacées' })) setSheet(null); }}><p>Comptes, opérations, budgets, objectifs et dettes disparaissent définitivement. Télécharge une sauvegarde avant. Ta connexion et tes réglages restent.</p></ConfirmSheet>}
+      {sheet === 'wipe' && <ConfirmSheet title="Effacer toutes tes données ?" confirm="Tout effacer" typeToConfirm="EFFACER" busy={busy} onClose={() => setSheet(null)} onConfirm={async () => { if (await run(async () => { await api.deleteAllData(); await api.restoreDefaultCategories(); }, { done: 'Données effacées' })) setSheet(null); }}><p>Comptes, opérations, budgets, objectifs, dettes et darets disparaissent définitivement. Télécharge une sauvegarde avant. Ta connexion et tes réglages restent.</p></ConfirmSheet>}
       {sheet === 'account' && <ConfirmSheet title="Supprimer ton compte ?" confirm="Supprimer" typeToConfirm="SUPPRIMER" busy={busy} onClose={() => setSheet(null)} onConfirm={async () => { try { await api.deleteAccount(); client.clear(); await supabase.auth.signOut({ scope: 'local' }); } catch (e) { toast(errorMessage(e), 'error'); } }}><p>Ta connexion et toutes tes données sont supprimées définitivement. Personne ne pourra les récupérer.</p></ConfirmSheet>}
       {backup && <ConfirmSheet title="Restaurer cette sauvegarde ?" confirm="Remplacer mes données" typeToConfirm="RESTAURER" busy={busy} onClose={() => setBackup(null)} onConfirm={async () => { if (await run(() => api.restoreBackup(backup.content), { done: 'Sauvegarde restaurée' })) setBackup(null); }}><p>« {backup.name} » contient {backup.count} opérations. Elles <strong>remplacent</strong> toutes tes données actuelles. En cas d'erreur, rien n'est modifié.</p></ConfirmSheet>}
     </Page>

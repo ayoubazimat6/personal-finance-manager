@@ -12,7 +12,7 @@ export function pwa(): Plugin {
     apply: 'build',
     generateBundle: { order: 'post', handler(_options, bundle) {
       const assets = Object.keys(bundle).filter((f) => /\.(js|css|woff2)$/.test(f) && !/-(cyrillic|vietnamese|extra)/.test(f)).map((f) => `/${f}`).sort();
-      const files = ['/index.html', '/manifest.webmanifest', '/theme-init.js', '/icons/icon-192.png', '/icons/icon.svg', '/icons/chevron.svg', ...assets];
+      const files = ['/index.html', '/manifest.webmanifest', '/theme-init.js', '/icons/icon-192.png', '/icons/icon.svg', '/icons/chevron.svg', '/icons/badge-96.png', ...assets];
       const version = createHash('sha256').update(files.join('\n')).digest('hex').slice(0, 12);
       const source = readFileSync(new URL('../src/sw.template.js', import.meta.url), 'utf8')
         .replace('__VERSION__', version).replace('__FILES__', JSON.stringify(files, null, 2));

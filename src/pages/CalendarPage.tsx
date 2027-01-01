@@ -1,13 +1,14 @@
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { Bell, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { Badge, Button, cx, Empty, IconButton, Page, Section } from '../components/ui';
 import { OccurrenceSheet } from '../features/calendar/OccurrenceSheet';
 import { RuleSheet } from '../features/calendar/RuleSheet';
+import { ReminderInvite } from '../features/reminders/Reminders';
 import { useData, useFormat } from '../hooks/useData';
 import { addDays, addMonths, dayLabel, dayShort, endOfMonth, monthLabel, monthOf, weekday } from '../lib/dates';
-import { isPending, occurrences, pendingUntil, type Occurrence } from '../lib/finance';
-import { frequencyLabel, RULE_TYPES } from '../lib/labels';
+import { isPending, monthlyEquivalent, occurrences, pendingUntil, type Occurrence } from '../lib/finance';
+import { frequencyLabel, REMINDERS, RULE_TYPES } from '../lib/labels';
 import type { RecurringRule } from '../types/domain';
 
 interface Deadline { date: string; text: string; to: string }
@@ -19,6 +20,10 @@ export default function CalendarPage() {
   const [day, setDay] = useState<string | null>(null);
   const [open, setOpen] = useState<Occurrence | null>(null);
   const [rule, setRule] = useState<RecurringRule | 'new' | null>(null);
+  const navigate = useNavigate();
+  // Une opération unique déjà confirmée ou annulée n'est plus à l'ordre du jour.
+  const rules = data.rules.filter((r) => r.frequency !== 'once' || !data.occurrences.some((o) => o.recurring_id === r.id && o.status !== 'modified'));
+  const fixed = data.rules.filter((r) => r.active && (r.type === 'expense' || r.type === 'daret_payment') && (!r.end_date || r.end_date >= data.today)).reduce((s, r) => s + monthlyEquivalent(r), 0);
   const end = endOfMonth(month);
   const list = useMemo(() => occurrences(data, month, end), [data, month, end]);
   const late = useMemo(() => pendingUntil(data, addDays(data.today, -1)), [data]);
@@ -29,8 +34,8 @@ export default function CalendarPage() {
     ...(data.budgets.length ? [{ date: end, text: 'Fin des budgets du mois', to: '/budgets' }] : []),
   ].filter((d) => d.date >= month && d.date <= end), [data, month, end]);
 
-  const incoming = (o: Occurrence) => o.rule.type === 'income' || (o.rule.type === 'loan_payment' && data.loans.find((l) => l.id === o.rule.loan_id)?.direction === 'receivable');
-  const outgoing = (o: Occurrence) => o.rule.type === 'expense' || (o.rule.type === 'loan_payment' && !incoming(o));
+  const incoming = (o: Occurrence) => o.rule.type === 'income' || o.rule.type === 'daret_payout' || (o.rule.type === 'loan_payment' && data.loans.find((l) => l.id === o.rule.loan_id)?.direction === 'receivable');
+  const outgoing = (o: Occurrence) => o.rule.type === 'expense' || o.rule.type === 'daret_payment' || (o.rule.type === 'loan_payment' && !incoming(o));
   const total = (f: (o: Occurrence) => boolean) => list.filter((o) => isPending(o) && f(o)).reduce((s, o) => s + o.amount, 0);
 
   const days: string[] = [];
@@ -50,6 +55,7 @@ export default function CalendarPage() {
 
   return (
     <Page title="Calendrier" action={<Button onClick={() => setRule('new')} disabled={data.accounts.length === 0}><Plus className="size-5" aria-hidden />Planifier</Button>}>
+      {data.rules.length > 0 && <ReminderInvite />}
       {late.length > 0 && <Section title={late.length === 1 ? 'Une échéance à confirmer' : `${late.length} échéances à confirmer`}><p className="text-muted">Rien n'est enregistré tant que tu ne confirmes pas.</p><div className="divided mb-10">{late.slice(0, 8).map(row)}</div></Section>}
       <div className="grid gap-10 lg:grid-cols-[22rem_1fr]">
         <div>
@@ -76,7 +82,7 @@ export default function CalendarPage() {
           {shown.length + shownDeadlines.length === 0 && (data.rules.length === 0 ? <Empty title="Rien de planifié">Salaire, loyer, internet, crédit : planifie-les une fois, l'application anticipe ton solde.</Empty> : <p className="py-4 text-muted">Rien de prévu.</p>)}
         </div>
       </div>
-      {data.rules.length > 0 && <Section title="Opérations planifiées"><ul className="divided">{[...data.rules].sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name)).map((r) => <li key={r.id}><button type="button" className="row-link w-[calc(100%+1.5rem)]" onClick={() => setRule(r)}><span className="min-w-0 flex-1"><span className="block truncate font-medium">{r.name}</span><span className="block text-sm text-muted">{frequencyLabel(r)}{!r.active && ', en pause'}</span></span><span className="font-semibold">{money(r.amount)}</span></button></li>)}</ul></Section>}
+      {rules.length > 0 && <Section title="Opérations planifiées">{fixed > 0 && <p className="mb-2 text-muted">Charges fixes et darets : environ <strong className="font-semibold text-ink">{money(fixed, { round: true })}</strong> par mois.</p>}<ul className="divided">{rules.sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name)).map((r) => <li key={r.id}><button type="button" className="row-link w-[calc(100%+1.5rem)]" onClick={() => (r.daret_id ? navigate(`/darets/${r.daret_id}`) : setRule(r))}><span className="min-w-0 flex-1"><span className="block truncate font-medium">{r.name}</span><span className="block text-sm text-muted">{frequencyLabel(r)}{!r.active && ', en pause'}</span>{r.active && r.reminder_days !== null && <span className="flex items-center gap-1.5 text-sm text-muted"><Bell className="size-3.5" aria-hidden />{REMINDERS.find(([k]) => k === String(r.reminder_days))?.[1] ?? `${r.reminder_days} jours avant`}</span>}</span><span className="font-semibold">{money(r.amount)}</span></button></li>)}</ul></Section>}
       {open && <OccurrenceSheet occurrence={open} onClose={() => setOpen(null)} />}
       {rule && <RuleSheet rule={rule === 'new' ? undefined : rule} preset={{ start_date: day && day >= data.today ? day : undefined }} onClose={() => setRule(null)} />}
     </Page>

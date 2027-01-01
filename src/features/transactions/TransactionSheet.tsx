@@ -39,6 +39,7 @@ export function TransactionSheet({ transaction, preset = {}, onClose }: { transa
   const [deleting, setDeleting] = useState(false);
 
   const loan = transaction?.loan_id ? data.loans.find((l) => l.id === transaction.loan_id) : null;
+  const daret = transaction?.daret_id ? data.darets.find((d) => d.id === transaction.daret_id) : null;
   const goalLink = transaction && data.allocations.find((a) => a.transaction_id === transaction.id);
   const future = date > data.today;
   const valid = Boolean(amount.cents && amount.cents > 0 && date && accountId && (type !== 'transfer' || (toAccountId && toAccountId !== accountId)));
@@ -64,6 +65,15 @@ export function TransactionSheet({ transaction, preset = {}, onClose }: { transa
         <p className="text-3xl font-semibold">{money(transaction.amount)}</p>
         <p className="mt-3 max-w-prose text-muted">Cette opération fait partie de « {loan.name} ». Elle se gère depuis ce crédit, pour que le capital restant soit toujours juste.</p>
         <Link to={`/dettes/${loan.id}`} onClick={onClose} className="mt-4 inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-4">Ouvrir {loan.name}</Link>
+      </Sheet>
+    );
+  }
+  if (daret && transaction && !deleting) {
+    return (
+      <Sheet title={transaction.description ?? daret.name} onClose={onClose} footer={<Button variant="danger" wide onClick={() => setDeleting(true)}>Supprimer cette opération</Button>}>
+        <p className="text-3xl font-semibold">{money(transaction.amount)}</p>
+        <p className="mt-3 max-w-prose text-muted">{transaction.type === 'daret_in' ? 'Cagnotte reçue' : 'Cotisation versée'} pour « {daret.name} ». En la supprimant, l'échéance redevient « à confirmer ».</p>
+        <Link to={`/darets/${daret.id}`} onClick={onClose} className="mt-4 inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-4">Ouvrir la daret</Link>
       </Sheet>
     );
   }

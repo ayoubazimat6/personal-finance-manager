@@ -1,4 +1,4 @@
-import type { Account, Budget, Category, Cents, Goal, GoalAllocation, IncomeSource, IsoDate, Loan, LoanPayment, OccurrenceRecord, RecurringRule, Settings, Transaction } from '../types/domain';
+import type { Account, Budget, Category, Cents, Daret, Goal, GoalAllocation, IncomeSource, IsoDate, Loan, LoanPayment, OccurrenceRecord, RecurringRule, Settings, Transaction } from '../types/domain';
 import { toCents, toDecimal } from '../lib/money';
 import { supabase } from './supabase';
 
@@ -17,6 +17,7 @@ export interface Tables {
   goal_allocations: GoalAllocation;
   loans: Loan;
   loan_payments: LoanPayment;
+  darets: Daret;
   recurring_transactions: RecurringRule;
   recurring_occurrences: OccurrenceRecord;
 }
@@ -27,17 +28,18 @@ interface Spec<T> { columns: Column<T>[]; money: Column<T>[] }
 const spec = <T>(columns: Column<T>[], money: Column<T>[] = []): Spec<T> => ({ columns, money });
 
 const SPECS: { [K in TableName]: Spec<Tables[K]> } = {
-  app_settings: spec<Settings>(['currency', 'currency_label', 'timezone', 'date_format', 'budget_info_pct', 'budget_warning_pct', 'budget_limit_pct', 'savings_rate_target', 'emergency_months', 'auto_logout_minutes']),
+  app_settings: spec<Settings>(['currency', 'currency_label', 'timezone', 'date_format', 'budget_info_pct', 'budget_warning_pct', 'budget_limit_pct', 'savings_rate_target', 'emergency_months', 'auto_logout_minutes', 'reminder_hour', 'reminder_show_amount']),
   accounts: spec<Account>(['id', 'name', 'type', 'opening_date', 'sort_order', 'archived_at'], ['opening_balance']),
   categories: spec<Category>(['id', 'parent_id', 'kind', 'name', 'icon', 'color', 'nature', 'system_key', 'sort_order', 'archived_at']),
   income_sources: spec<IncomeSource>(['id', 'name', 'type', 'archived_at']),
-  transactions: spec<Transaction>(['id', 'type', 'date', 'account_id', 'to_account_id', 'category_id', 'income_source_id', 'loan_id', 'loan_payment_id', 'recurring_id', 'description', 'note', 'is_unexpected', 'created_at'], ['amount']),
+  transactions: spec<Transaction>(['id', 'type', 'date', 'account_id', 'to_account_id', 'category_id', 'income_source_id', 'loan_id', 'loan_payment_id', 'daret_id', 'recurring_id', 'description', 'note', 'is_unexpected', 'created_at'], ['amount']),
   budgets: spec<Budget>(['id', 'category_id', 'month'], ['amount']),
   savings_goals: spec<Goal>(['id', 'name', 'description', 'kind', 'start_date', 'target_date', 'priority', 'status', 'icon', 'notes'], ['target_amount']),
   goal_allocations: spec<GoalAllocation>(['id', 'goal_id', 'date', 'transaction_id', 'recurring_id', 'note'], ['amount']),
   loans: spec<Loan>(['id', 'direction', 'name', 'counterparty', 'loan_type', 'origin', 'interest_rate', 'start_date', 'due_date', 'payment_frequency', 'status', 'notes'], ['initial_principal', 'opening_principal', 'installment_amount']),
   loan_payments: spec<LoanPayment>(['id', 'loan_id', 'kind', 'date', 'account_id', 'note'], ['principal', 'interest', 'fees']),
-  recurring_transactions: spec<RecurringRule>(['id', 'name', 'type', 'account_id', 'to_account_id', 'category_id', 'income_source_id', 'loan_id', 'goal_id', 'frequency', 'interval_count', 'start_date', 'end_date', 'active'], ['amount']),
+  darets: spec<Daret>(['id', 'name', 'members', 'frequency', 'interval_count', 'start_date', 'my_turn', 'opening_rounds', 'opening_received', 'notes'], ['contribution']),
+  recurring_transactions: spec<RecurringRule>(['id', 'name', 'type', 'account_id', 'to_account_id', 'category_id', 'income_source_id', 'loan_id', 'goal_id', 'daret_id', 'frequency', 'interval_count', 'start_date', 'end_date', 'active', 'reminder_days'], ['amount']),
   recurring_occurrences: spec<OccurrenceRecord>(['id', 'recurring_id', 'due_date', 'status', 'override_date', 'transaction_id', 'loan_payment_id', 'allocation_id'], ['override_amount']),
 };
 
@@ -109,6 +111,22 @@ export const adjustLoan = (loanId: string, date: IsoDate, newRemaining: Cents, n
 export const contributeToGoal = (p: { goalId: string; amount: Cents; date: IsoDate; from: string | null; to: string | null; note: string | null }): Promise<void> =>
   rpc('contribute_to_goal', { p_goal_id: p.goalId, p_amount: toDecimal(p.amount), p_date: p.date, p_from_account_id: p.from, p_to_account_id: p.to, p_note: p.note });
 
+export type NewDaret = Omit<Daret, 'id'>;
+export const createDaret = (daret: NewDaret, accountId: string, reminderDays: number | null): Promise<string> =>
+  rpc('create_daret', { p_daret: encode('darets', daret), p_account_id: accountId, p_reminder_days: reminderDays });
+export const updateDaret = (p: { id: string; name: string; turn: number | null; accountId: string; reminderDays: number | null; notes: string | null }): Promise<void> =>
+  rpc('update_daret', { p_daret_id: p.id, p_name: p.name, p_my_turn: p.turn, p_account_id: p.accountId, p_reminder_days: p.reminderDays, p_notes: p.notes });
+
+/** Appareils inscrits aux notifications. */
+export const saveSubscription = (s: { endpoint: string; p256dh: string; auth: string }): Promise<void> =>
+  check(supabase.from('push_subscriptions').upsert(s, { onConflict: 'user_id,endpoint' }));
+export const removeSubscription = (endpoint: string): Promise<void> => check(supabase.from('push_subscriptions').delete().eq('endpoint', endpoint));
+export const pushPublicKey = (): Promise<string | null> => rpc('push_public_key');
+export const sendTestNotification = (): Promise<void> => rpc('send_test_notification');
+export async function setAllReminders(ids: string[], days: number | null): Promise<void> {
+  await check(supabase.from('recurring_transactions').update({ reminder_days: days }).in('id', ids));
+}
+
 export const setBudget = (categoryId: string | null, month: IsoDate, amount: Cents | null, onlyThisMonth: boolean): Promise<void> =>
   rpc('set_budget', { p_category_id: categoryId, p_month: month, p_amount: amount === null ? null : toDecimal(amount), p_only_this_month: onlyThisMonth });
 
@@ -129,7 +147,7 @@ export const restoreDefaultCategories = (): Promise<void> => rpc('restore_defaul
 export const deleteAccount = (): Promise<void> => rpc('delete_my_account');
 export const restoreBackup = (backup: unknown): Promise<void> => rpc('restore_backup', { p_backup: backup });
 
-const BACKUP_TABLES = ['accounts', 'categories', 'income_sources', 'savings_goals', 'loans', 'recurring_transactions', 'loan_payments', 'transactions', 'goal_allocations', 'budgets', 'recurring_occurrences'] as const;
+const BACKUP_TABLES = ['accounts', 'categories', 'income_sources', 'savings_goals', 'loans', 'darets', 'recurring_transactions', 'loan_payments', 'transactions', 'goal_allocations', 'budgets', 'recurring_occurrences'] as const;
 
 /** Sauvegarde complète. Lue directement en base, montants en texte décimal, pour être restaurable à l'identique. */
 export async function buildBackup(): Promise<Row> {

@@ -8,7 +8,7 @@ import { useQuickAdd } from '../hooks/useQuickAdd';
 import { inPeriod } from '../lib/dates';
 import { flows } from '../lib/finance';
 
-type Filter = 'all' | 'expense' | 'income' | 'transfer' | 'loan' | 'unexpected';
+type Filter = 'all' | 'expense' | 'income' | 'transfer' | 'loan' | 'daret' | 'unexpected';
 const plain = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 const STEP = 100;
 
@@ -24,15 +24,15 @@ export default function TransactionsPage() {
   const [limit, setLimit] = useState(STEP);
 
   const list = useMemo(() => {
-    const names = new Map([...data.categories, ...data.accounts, ...data.sources, ...data.loans].map((x) => [x.id, x.name]));
+    const names = new Map([...data.categories, ...data.accounts, ...data.sources, ...data.loans, ...data.darets].map((x) => [x.id, x.name]));
     const inCategory = category ? new Set([category, ...data.categories.filter((c) => c.parent_id === category).map((c) => c.id)]) : null;
     const q = plain(query.trim());
     return data.transactions.filter((t) => {
       if (!inPeriod(t.date, period.period)) return false;
-      if (filter === 'unexpected' ? !t.is_unexpected : filter === 'loan' ? !t.loan_id : filter !== 'all' && t.type !== filter) return false;
+      if (filter === 'unexpected' ? !t.is_unexpected : filter === 'loan' ? !t.loan_id : filter === 'daret' ? !t.daret_id : filter !== 'all' && t.type !== filter) return false;
       if (inCategory && !(t.category_id && inCategory.has(t.category_id))) return false;
       if (account && t.account_id !== account && t.to_account_id !== account) return false;
-      return !q || plain([t.description, t.note, ...[t.category_id, t.account_id, t.to_account_id, t.income_source_id, t.loan_id].map((id) => (id ? names.get(id) : ''))].join(' ')).includes(q);
+      return !q || plain([t.description, t.note, ...[t.category_id, t.account_id, t.to_account_id, t.income_source_id, t.loan_id, t.daret_id].map((id) => (id ? names.get(id) : ''))].join(' ')).includes(q);
     });
   }, [data, period.period, filter, category, account, query]);
 
@@ -41,7 +41,7 @@ export default function TransactionsPage() {
 
   const filters = (
       <>
-        <SelectField label="Type" value={filter} onChange={(e) => setFilter(e.target.value as Filter)}><option value="all">Tous</option><option value="expense">Dépenses</option><option value="income">Revenus</option><option value="transfer">Transferts</option><option value="loan">Dettes et prêts</option><option value="unexpected">Imprévus</option></SelectField>
+        <SelectField label="Type" value={filter} onChange={(e) => setFilter(e.target.value as Filter)}><option value="all">Tous</option><option value="expense">Dépenses</option><option value="income">Revenus</option><option value="transfer">Transferts</option><option value="loan">Dettes et prêts</option><option value="daret">Darets</option><option value="unexpected">Imprévus</option></SelectField>
         <SelectField label="Catégorie" value={category} onChange={(e) => setCategory(e.target.value)}><option value="">Toutes</option>{roots.map((r) => <optgroup key={r.id} label={r.name}><option value={r.id}>{r.name}</option>{data.categories.filter((c) => c.parent_id === r.id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</optgroup>)}</SelectField>
         <SelectField label="Compte" value={account} onChange={(e) => setAccount(e.target.value)}><option value="">Tous</option>{data.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</SelectField>
       </>

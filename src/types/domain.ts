@@ -6,7 +6,7 @@ export type IsoDate = string;
 export type AccountType = 'checking' | 'cash' | 'savings' | 'reserve';
 export type CategoryKind = 'expense' | 'income';
 export type Nature = 'fixed' | 'variable';
-export type TransactionType = 'income' | 'expense' | 'transfer' | 'debt_in' | 'debt_out' | 'lend_out' | 'lend_in';
+export type TransactionType = 'income' | 'expense' | 'transfer' | 'debt_in' | 'debt_out' | 'lend_out' | 'lend_in' | 'daret_out' | 'daret_in';
 export type IncomeSourceType = 'salary' | 'bonus' | 'freelance' | 'business' | 'additional' | 'exceptional' | 'reimbursement';
 export type GoalKind = 'standard' | 'emergency' | 'family';
 export type GoalStatus = 'active' | 'paused' | 'completed' | 'cancelled';
@@ -14,7 +14,7 @@ export type LoanDirection = 'owed' | 'receivable';
 export type LoanType = 'bank' | 'personal' | 'installment' | 'family' | 'friend' | 'advance' | 'other';
 export type LoanOrigin = 'existing' | 'cash' | 'purchase';
 export type PaymentFrequency = 'once' | 'weekly' | 'monthly' | 'quarterly' | 'yearly';
-export type RuleType = 'income' | 'expense' | 'transfer' | 'loan_payment' | 'goal_contribution';
+export type RuleType = 'income' | 'expense' | 'transfer' | 'loan_payment' | 'goal_contribution' | 'daret_payment' | 'daret_payout';
 export type RuleFrequency = 'once' | 'daily' | 'weekly' | 'monthly' | 'yearly';
 export type DateFormat = 'DD/MM/YYYY' | 'YYYY-MM-DD' | 'MM/DD/YYYY';
 
@@ -29,6 +29,8 @@ export interface Settings {
   savings_rate_target: number;
   emergency_months: number;
   auto_logout_minutes: number | null;
+  reminder_hour: number;
+  reminder_show_amount: boolean;
 }
 
 export interface Account {
@@ -72,6 +74,7 @@ export interface Transaction {
   income_source_id: string | null;
   loan_id: string | null;
   loan_payment_id: string | null;
+  daret_id: string | null;
   recurring_id: string | null;
   description: string | null;
   note: string | null;
@@ -151,11 +154,30 @@ export interface RecurringRule {
   income_source_id: string | null;
   loan_id: string | null;
   goal_id: string | null;
+  daret_id: string | null;
   frequency: RuleFrequency;
   interval_count: number;
   start_date: IsoDate;
   end_date: IsoDate | null;
   active: boolean;
+  /** Jours d'avance du rappel ; 0 = le jour même ; null = aucun. */
+  reminder_days: number | null;
+}
+
+/** Épargne collective tournante : chacun cotise à chaque tour, une personne reçoit la cagnotte. */
+export interface Daret {
+  id: string;
+  name: string;
+  contribution: Cents;
+  members: number;
+  frequency: 'weekly' | 'monthly';
+  interval_count: number;
+  start_date: IsoDate;
+  my_turn: number | null;
+  /** Tours déjà payés avant le suivi dans l'application. */
+  opening_rounds: number;
+  opening_received: boolean;
+  notes: string | null;
 }
 
 export interface OccurrenceRecord {
@@ -182,6 +204,7 @@ export interface FinanceData {
   allocations: GoalAllocation[];
   loans: Loan[];
   loanPayments: LoanPayment[];
+  darets: Daret[];
   rules: RecurringRule[];
   occurrences: OccurrenceRecord[];
 }

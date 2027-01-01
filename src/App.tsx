@@ -19,6 +19,8 @@ const AccountPage = lazy(() => import('./pages/AccountPage'));
 const IncomePage = lazy(() => import('./pages/IncomePage'));
 const LoansPage = lazy(() => import('./pages/LoansPage'));
 const LoanPage = lazy(() => import('./pages/LoanPage'));
+const DaretsPage = lazy(() => import('./pages/DaretsPage'));
+const DaretPage = lazy(() => import('./pages/DaretPage'));
 const CalendarPage = lazy(() => import('./pages/CalendarPage'));
 const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage'));
 const CategoriesPage = lazy(() => import('./pages/CategoriesPage'));
@@ -66,6 +68,8 @@ function Main() {
           <Route path="revenus" element={<IncomePage />} />
           <Route path="dettes" element={<LoansPage />} />
           <Route path="dettes/:id" element={<LoanPage />} />
+          <Route path="darets" element={<DaretsPage />} />
+          <Route path="darets/:id" element={<DaretPage />} />
           <Route path="calendrier" element={<CalendarPage />} />
           <Route path="analyses" element={<AnalyticsPage />} />
           <Route path="categories" element={<CategoriesPage />} />

@@ -7,7 +7,10 @@ export const GOAL_KINDS: Record<GoalKind, string> = { standard: 'Projet', emerge
 export const GOAL_STATUSES: Record<GoalStatus, string> = { active: 'En cours', paused: 'En pause', completed: 'Terminé', cancelled: 'Annulé' };
 export const LOAN_TYPES: Record<LoanType, string> = { bank: 'Crédit bancaire', personal: 'Prêt personnel', installment: 'Achat en plusieurs fois', family: 'Famille', friend: 'Ami', advance: 'Avance', other: 'Autre' };
 export const PAYMENT_FREQUENCIES: Record<PaymentFrequency, string> = { once: 'En une fois', weekly: 'Chaque semaine', monthly: 'Chaque mois', quarterly: 'Chaque trimestre', yearly: 'Chaque année' };
-export const RULE_TYPES: Record<RuleType, string> = { income: 'Revenu', expense: 'Dépense', transfer: 'Transfert', loan_payment: 'Remboursement', goal_contribution: "Versement à un objectif" };
+export const RULE_TYPES: Record<RuleType, string> = { income: 'Revenu', expense: 'Dépense', transfer: 'Transfert', loan_payment: 'Remboursement', goal_contribution: "Versement à un objectif", daret_payment: 'Cotisation de daret', daret_payout: 'Cagnotte de daret' };
+
+/** Choix proposés pour prévenir avant une échéance. */
+export const REMINDERS: [string, string][] = [['', 'Pas de rappel'], ['0', 'Le jour même'], ['1', 'La veille et le jour même'], ['2', '2 jours avant et le jour même'], ['3', '3 jours avant et le jour même'], ['7', '1 semaine avant et le jour même']];
 
 const UNITS: Record<Exclude<RuleFrequency, 'once'>, [string, string, string]> = {
   daily: ['Chaque jour', 'jours', 'Tous'], weekly: ['Chaque semaine', 'semaines', 'Toutes'], monthly: ['Chaque mois', 'mois', 'Tous'], yearly: ['Chaque année', 'ans', 'Tous'],

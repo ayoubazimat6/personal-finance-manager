@@ -20,6 +20,8 @@ const AUTH: Record<string, string> = {
 const CONSTRAINTS: [RegExp, string][] = [
   [/accounts_user_id_name/, 'Un compte porte déjà ce nom.'],
   [/categories_.*name/, 'Une catégorie porte déjà ce nom à cet endroit.'],
+  [/darets_.*name/, 'Une daret porte déjà ce nom.'],
+  [/daret_turn|daret_opening/, 'Vérifie ton tour et le nombre de tours déjà payés.'],
   [/income_sources_.*name/, 'Une source porte déjà ce nom.'],
   [/recurring_occurrences/, 'Cette échéance est déjà traitée.'],
   [/goal_dates/, 'La date cible doit être après la date de début.'],

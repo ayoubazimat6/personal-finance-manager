@@ -38,8 +38,8 @@ export function flows(data: Pick<FinanceData, 'transactions' | 'categories'>, pe
       f[natureOf(categories, t)] += t.amount;
       if (t.is_unexpected) f.unexpected += t.amount;
     }
-    if (t.account_id && (t.type === 'income' || t.type === 'debt_in' || t.type === 'lend_in')) f.cashIn += t.amount;
-    if (t.account_id && (t.type === 'expense' || t.type === 'debt_out' || t.type === 'lend_out')) f.cashOut += t.amount;
+    if (t.account_id && (t.type === 'income' || t.type === 'debt_in' || t.type === 'lend_in' || t.type === 'daret_in')) f.cashIn += t.amount;
+    if (t.account_id && (t.type === 'expense' || t.type === 'debt_out' || t.type === 'lend_out' || t.type === 'daret_out')) f.cashOut += t.amount;
   }
   const saved = f.income - f.expenses;
   return { ...f, saved, savingsRate: percent(saved, f.income) };

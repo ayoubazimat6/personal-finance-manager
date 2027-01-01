@@ -1,9 +1,9 @@
-import type { Account, Cents, FinanceData, IsoDate, Loan, LoanPayment, Transaction, TransactionType } from '../../types/domain';
+import type { Account, Cents, Daret, FinanceData, IsoDate, Loan, LoanPayment, Transaction, TransactionType } from '../../types/domain';
 import { addDays, addMonths, endOfMonth, monthOf } from '../dates';
 import { sum } from '../money';
 
 /** Effet d'une opération sur son compte principal. Un transfert sort d'ici et entre dans to_account_id. */
-const ENTERS: ReadonlySet<TransactionType> = new Set(['income', 'debt_in', 'lend_in']);
+const ENTERS: ReadonlySet<TransactionType> = new Set(['income', 'debt_in', 'lend_in', 'daret_in']);
 export const accountEffect = (t: Pick<Transaction, 'type' | 'amount' | 'account_id'>): Cents =>
   t.account_id === null ? 0 : ENTERS.has(t.type) ? t.amount : -t.amount;
 
@@ -28,6 +28,16 @@ export function loanRemaining(loan: Loan, payments: LoanPayment[], at?: IsoDate)
   return loan.opening_principal - sum(payments.filter((p) => p.loan_id === loan.id && (!at || p.date <= at)).map((p) => p.principal));
 }
 
+export const daretPot = (d: Pick<Daret, 'contribution' | 'members'>): Cents => d.contribution * d.members;
+
+/** Versé − reçu. Positif : le groupe me doit ; négatif : il me reste à cotiser pour ce que j'ai déjà reçu. */
+export function daretPosition(daret: Daret, transactions: Transaction[], at?: IsoDate): Cents {
+  if (at && daret.start_date > at) return 0;
+  const own = transactions.filter((t) => t.daret_id === daret.id && (!at || t.date <= at));
+  return daret.contribution * daret.opening_rounds - (daret.opening_received ? daretPot(daret) : 0)
+    + sum(own.map((t) => (t.type === 'daret_out' ? t.amount : -t.amount)));
+}
+
 export const goalAllocated = (data: Pick<FinanceData, 'allocations'>, goalId: string): Cents =>
   sum(data.allocations.filter((a) => a.goal_id === goalId).map((a) => a.amount));
 
@@ -48,6 +58,9 @@ export interface Situation {
   reservedOnCurrent: Cents;
   owed: Cents;
   receivable: Cents;
+  /** Part des darets, déjà comprise dans « je dois » et « on me doit ». */
+  daretsOwed: Cents;
+  daretsReceivable: Cents;
   netWorth: Cents;
 }
 
@@ -65,11 +78,14 @@ export function situation(data: FinanceData, at?: IsoDate): Situation {
   // L'argent réservé est pris d'abord sur l'épargne, puis sur l'argent courant : jamais déduit deux fois.
   const reservedOnSavings = Math.min(reserved, Math.max(0, savings));
   const reservedOnCurrent = reserved - reservedOnSavings;
-  const owed = sum(data.loans.filter((l) => l.direction === 'owed').map((l) => loanRemaining(l, data.loanPayments, at)));
-  const receivable = sum(data.loans.filter((l) => l.direction === 'receivable').map((l) => loanRemaining(l, data.loanPayments, at)));
+  const positions = data.darets.map((d) => daretPosition(d, data.transactions, at));
+  const daretsReceivable = sum(positions.filter((p) => p > 0));
+  const daretsOwed = -sum(positions.filter((p) => p < 0)) || 0;
+  const owed = daretsOwed + sum(data.loans.filter((l) => l.direction === 'owed').map((l) => loanRemaining(l, data.loanPayments, at)));
+  const receivable = daretsReceivable + sum(data.loans.filter((l) => l.direction === 'receivable').map((l) => loanRemaining(l, data.loanPayments, at)));
   const total = current + savings;
   return {
-    total, current, savings, reserved, reservedOnCurrent, owed, receivable,
+    total, current, savings, reserved, reservedOnCurrent, owed, receivable, daretsOwed, daretsReceivable,
     freeSavings: savings - reservedOnSavings,
     available: current - reservedOnCurrent,
     netWorth: total - owed + receivable,

@@ -1,9 +1,10 @@
-import { ArrowLeftRight, CalendarDays, ChartColumn, Ellipsis, Gauge, HandCoins, LayoutGrid, LogOut, Plus, Settings, Tags, Target, TrendingUp, Wallet, WalletCards, WifiOff } from 'lucide-react';
+import { ArrowLeftRight, CalendarDays, ChartColumn, Ellipsis, Gauge, HandCoins, LayoutGrid, LogOut, Plus, Settings, Tags, Target, TrendingUp, Wallet, UsersRound, WalletCards, WifiOff } from 'lucide-react';
 import { Suspense, useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { Button, cx, Loading } from '../components/ui';
 import { useData } from '../hooks/useData';
 import { useQuickAdd } from '../hooks/useQuickAdd';
+import { syncPush } from '../services/push';
 import { supabase } from '../services/supabase';
 
 const MAIN = [
@@ -11,7 +12,7 @@ const MAIN = [
 ];
 export const MORE = [
   { to: '/comptes', label: 'Comptes', detail: 'Soldes et historique', icon: Wallet }, { to: '/revenus', label: 'Revenus', detail: 'Sources, attendu et reçu', icon: TrendingUp }, { to: '/dettes', label: 'Dettes et prêts', detail: 'Ce que tu dois, ce qu’on te doit', icon: HandCoins },
-  { to: '/calendrier', label: 'Calendrier', detail: 'Opérations planifiées et échéances', icon: CalendarDays }, { to: '/analyses', label: 'Analyses', detail: 'Tendances, prévisions, santé financière', icon: ChartColumn },
+  { to: '/darets', label: 'Darets', detail: 'Épargne collective, tours et cagnotte', icon: UsersRound }, { to: '/calendrier', label: 'Calendrier', detail: 'Charges fixes, échéances et rappels', icon: CalendarDays }, { to: '/analyses', label: 'Analyses', detail: 'Tendances, prévisions, santé financière', icon: ChartColumn },
   { to: '/categories', label: 'Catégories', detail: 'Ajouter, renommer, classer', icon: Tags }, { to: '/reglages', label: 'Réglages', detail: 'Affichage, sécurité, sauvegarde', icon: Settings },
 ];
 
@@ -46,6 +47,7 @@ export function Shell() {
   const online = useOnline();
   const { pathname } = useLocation();
   useAutoLogout(settings.auto_logout_minutes);
+  useEffect(() => { void syncPush(); }, []);
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
   const inMore = pathname === '/plus' || MORE.some((m) => pathname.startsWith(m.to));
 

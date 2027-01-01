@@ -1,11 +1,15 @@
 import { useState } from 'react';
 import { CategoryList } from '../../components/CategoryPicker';
-import { AmountField, Button, ConfirmSheet, FormSheet, SelectField, Sheet, Switch, TextField, useAmount } from '../../components/ui';
+import { AmountField, Button, Chip, ConfirmSheet, FormSheet, SelectField, Sheet, Switch, TextField, useAmount } from '../../components/ui';
 import { useAction, useData, useFormat } from '../../hooks/useData';
 import { dueDate, isSavings } from '../../lib/finance';
 import { frequencyLabel, RULE_TYPES } from '../../lib/labels';
+import { ReminderField } from '../reminders/ReminderField';
 import * as api from '../../services/api';
 import type { RecurringRule, RuleFrequency, RuleType } from '../../types/domain';
+
+/** Charges fixes courantes : un toucher remplit le nom et la catégorie. */
+const FIXED_CHARGES: [string, string][] = [['Loyer', 'Loyer'], ['Internet', 'Internet'], ['Salle de sport', 'Sport'], ['Abonnement IA', 'Abonnements'], ['Téléphone', 'Abonnements'], ['Électricité', 'Électricité'], ['Eau', 'Eau'], ['Assurance', 'Assurance']];
 
 export function RuleSheet({ rule, preset = {}, onClose }: { rule?: RecurringRule; preset?: Partial<RecurringRule>; onClose: () => void }) {
   const data = useData();
@@ -29,6 +33,7 @@ export function RuleSheet({ rule, preset = {}, onClose }: { rule?: RecurringRule
   const [start, setStart] = useState(init.start_date ?? data.today);
   const [end, setEnd] = useState(init.end_date ?? '');
   const [active, setActive] = useState(init.active ?? true);
+  const [reminder, setReminder] = useState<number | null>(rule ? rule.reminder_days : 1);
   const [picking, setPicking] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -53,15 +58,16 @@ export function RuleSheet({ rule, preset = {}, onClose }: { rule?: RecurringRule
     <FormSheet title={rule ? 'Modifier la planification' : 'Planifier une opération'} submit={rule ? 'Enregistrer' : 'Planifier'} onClose={onClose} busy={busy} disabled={!valid} danger={rule && <Button variant="danger" onClick={() => setDeleting(true)}>Supprimer</Button>}
       onSubmit={async () => {
         const values = {
-          ...(rule && { id: rule.id }), type, name: label, amount: amount.cents!, account_id: accountId, frequency, interval_count: frequency === 'once' ? 1 : interval, start_date: start, end_date: frequency === 'once' ? null : end || null, active,
+          ...(rule && { id: rule.id }), type, name: label, amount: amount.cents!, account_id: accountId, frequency, interval_count: frequency === 'once' ? 1 : interval, start_date: start, reminder_days: reminder, end_date: frequency === 'once' ? null : end || null, active,
           to_account_id: type === 'transfer' || type === 'goal_contribution' ? toAccountId || null : null, category_id: type === 'income' || type === 'expense' ? categoryId : null,
           income_source_id: type === 'income' ? sourceId || null : null, loan_id: type === 'loan_payment' ? loanId : null, goal_id: type === 'goal_contribution' ? goalId : null,
         };
         if (await run(() => api.save('recurring_transactions', values), { refresh: 'recurring_transactions', done: rule ? 'Planification modifiée' : 'Opération planifiée' })) onClose();
       }}>
       <SelectField label="Type" value={type} disabled={Boolean(rule)} onChange={(e) => { setType(e.target.value as RuleType); setCategoryId(null); }}>
-        {(Object.keys(RULE_TYPES) as RuleType[]).filter((k) => (k !== 'loan_payment' || loans.length) && (k !== 'goal_contribution' || goals.length)).map((k) => <option key={k} value={k}>{RULE_TYPES[k]}</option>)}
+        {(Object.keys(RULE_TYPES) as RuleType[]).filter((k) => !k.startsWith('daret_') && (k !== 'loan_payment' || loans.length) && (k !== 'goal_contribution' || goals.length)).map((k) => <option key={k} value={k}>{RULE_TYPES[k]}</option>)}
       </SelectField>
+      {!rule && type === 'expense' && <div className="flex flex-wrap gap-2" role="group" aria-label="Charges fixes courantes">{FIXED_CHARGES.map(([label, categoryName]) => <Chip key={label} selected={name === label} onClick={() => { setName(label); setCategoryId(data.categories.find((c) => c.kind === 'expense' && c.name === categoryName && !c.archived_at)?.id ?? null); }}>{label}</Chip>)}</div>}
       {type === 'loan_payment' && <SelectField label="Crédit ou prêt" value={loanId} onChange={(e) => setLoanId(e.target.value)} hint={loan ? (loan.direction === 'owed' ? 'Tu rembourses.' : 'On te rembourse.') : undefined}>{loans.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</SelectField>}
       {type === 'goal_contribution' && <SelectField label="Objectif" value={goalId} onChange={(e) => setGoalId(e.target.value)}>{goals.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</SelectField>}
       <AmountField label={type === 'loan_payment' ? 'Échéance totale' : 'Montant'} state={amount} unit={data.settings.currency_label} />
@@ -76,6 +82,7 @@ export function RuleSheet({ rule, preset = {}, onClose }: { rule?: RecurringRule
       {frequency !== 'once' && <TextField label={`Répéter tous les (${units[frequency]})`} type="number" min={1} max={366} value={interval} onChange={(e) => setIntervalCount(Math.max(1, Math.min(366, Math.round(Number(e.target.value)) || 1)))} hint={`${frequencyLabel({ frequency, interval_count: interval })}. Ensuite : ${fmtDate(dueDate({ frequency, interval_count: interval, start_date: start || data.today }, 1))}.`} />}
       <TextField label={frequency === 'once' ? 'Date' : 'Première échéance'} type="date" required value={start} onChange={(e) => setStart(e.target.value)} hint={rule && frequency !== 'once' ? 'Changer cette date recalcule toutes les échéances non confirmées.' : undefined} />
       {frequency !== 'once' && <TextField label="Dernière échéance (facultatif)" type="date" min={start} value={end} onChange={(e) => setEnd(e.target.value)} error={end && end < start ? 'Elle doit suivre la première.' : null} />}
+      <ReminderField value={reminder} onChange={setReminder} />
       {rule && <Switch label="Planification active" hint="En pause, elle ne propose plus d'échéance." checked={active} onChange={setActive} />}
     </FormSheet>
   );

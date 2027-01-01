@@ -58,8 +58,8 @@ export default function DashboardPage() {
   const stateKpis: Kpi[] = [
     { label: 'Patrimoine net', value: money(s.netWorth), how: "Tous tes comptes − ce que tu dois + ce qu'on te doit.", to: '/analyses?vue=patrimoine' },
     { label: 'Reste du budget', value: budget.remaining === null ? 'Aucun budget' : money(budget.remaining), detail: budget.planned === null ? undefined : `Sur ${money(budget.planned, { round: true })} ce mois-ci`, how: 'Budget du mois − dépenses du mois. Sans budget global, somme des budgets de catégories.', to: '/budgets' },
-    { label: 'Je dois', value: money(s.owed), how: 'Capital restant de toutes tes dettes, hors intérêts futurs.', to: '/dettes' },
-    { label: 'On me doit', value: money(s.receivable), how: "Capital que d'autres doivent encore te rendre.", to: '/dettes' },
+    { label: 'Je dois', value: money(s.owed), detail: s.daretsOwed > 0 ? `Dont darets : ${money(s.daretsOwed, { round: true })}` : undefined, how: 'Capital restant de toutes tes dettes, hors intérêts futurs, et cotisations restantes des darets déjà reçues.', to: '/dettes' },
+    { label: 'On me doit', value: money(s.receivable), detail: s.daretsReceivable > 0 ? `Dont darets : ${money(s.daretsReceivable, { round: true })}` : undefined, how: "Capital que d'autres doivent encore te rendre.", to: '/dettes' },
     { label: 'Objectifs', value: target ? formatPercent(percent(allocated, target)) : 'Aucun objectif', detail: target ? `${money(allocated, { round: true })} sur ${money(target, { round: true })}` : undefined, how: 'Montants réservés ÷ montants visés, objectifs en cours.', to: '/objectifs' },
     { label: 'Solde total', value: money(s.total), how: "Tout l'argent de tes comptes, épargne comprise.", to: '/comptes' },
   ];

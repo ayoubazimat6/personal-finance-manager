@@ -3,6 +3,7 @@ export * from './balances';
 export * from './flows';
 export * from './budgets';
 export * from './recurrence';
+export * from './darets';
 export * from './forecast';
 export * from './goals';
 export * from './health';

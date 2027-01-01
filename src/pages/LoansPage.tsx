@@ -1,7 +1,7 @@
 import { Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { Badge, Button, Empty, Page, Progress, Section } from '../components/ui';
+import { Badge, Button, Empty, Page, Progress, RowLink, Section } from '../components/ui';
 import { LoanSheet } from '../features/loans/LoanSheet';
 import { useData, useFormat } from '../hooks/useData';
 import { loanRemaining, situation } from '../lib/finance';
@@ -34,6 +34,7 @@ export default function LoansPage() {
   const section = (d: LoanDirection, title: string, total: number, empty: string) => (
     <Section title={title} action={<Button variant="ghost" onClick={() => setCreating(d)}><Plus className="size-5" aria-hidden />Ajouter</Button>}>
       <p className="mb-2 text-3xl font-bold tracking-tight">{money(total)}</p>
+      {(d === 'owed' ? s.daretsOwed : s.daretsReceivable) > 0 && <RowLink to="/darets" title="Darets" detail={d === 'owed' ? 'Cotisations restantes après ta cagnotte' : 'Versé avant ton tour'} end={<span className="font-semibold">{money(d === 'owed' ? s.daretsOwed : s.daretsReceivable)}</span>} />}
       {of(d).length ? <div className="divided">{of(d).map(row)}</div> : <p className="text-muted">{empty}</p>}
     </Section>
   );

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { AmountField, Button, FormSheet, SelectField, Sheet, TextField, useAmount } from '../../components/ui';
 import { useAction, useData, useFormat } from '../../hooks/useData';
 import type { Occurrence } from '../../lib/finance';
@@ -43,7 +44,7 @@ export function OccurrenceSheet({ occurrence: o, onClose }: { occurrence: Occurr
 
   const i = interest.text.trim() ? interest.cents : 0, f = fees.text.trim() ? fees.cents : 0;
   const valid = Boolean(amount.cents && amount.cents > 0 && date && date <= data.today && i !== null && f !== null && i >= 0 && f >= 0 && i + f <= amount.cents);
-  const incoming = o.rule.type === 'income' || loan?.direction === 'receivable';
+  const incoming = o.rule.type === 'income' || o.rule.type === 'daret_payout' || loan?.direction === 'receivable';
   return (
     <FormSheet title={o.rule.name} submit={incoming ? "Oui, je l'ai reçu" : "Oui, c'est fait"} busy={busy} onClose={onClose} disabled={!valid}
       onSubmit={async () => close(await run(() => api.confirmOccurrence({ ruleId: o.rule.id, due: o.due, date, amount: amount.cents!, accountId, interest: loan ? i! : 0, fees: loan ? f! : 0 }), { refresh, done: 'Opération enregistrée' }))}>
@@ -60,8 +61,8 @@ export function OccurrenceSheet({ occurrence: o, onClose }: { occurrence: Occurr
       <SelectField label="Compte" value={accountId} onChange={(e) => setAccountId(e.target.value)}>{data.accounts.filter((a) => !a.archived_at).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</SelectField>
       <div className="grid gap-2 border-t pt-4 sm:grid-cols-3">
         <Button variant="secondary" onClick={() => setMode('postpone')}>Reporter</Button>
-        <Button variant="secondary" disabled={busy} onClick={async () => close(await run(() => api.markOccurrence(o.rule.id, o.due, { status: 'skipped' }), { refresh, done: 'Échéance annulée' }))}>Annuler celle-ci</Button>
-        <Button variant="secondary" onClick={() => setMode('rule')}>Planification</Button>
+        {!o.rule.daret_id && <Button variant="secondary" disabled={busy} onClick={async () => close(await run(() => api.markOccurrence(o.rule.id, o.due, { status: 'skipped' }), { refresh, done: 'Échéance annulée' }))}>Annuler celle-ci</Button>}
+        {o.rule.daret_id ? <Link to={`/darets/${o.rule.daret_id}`} onClick={onClose} className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line-strong px-4 font-semibold hover:bg-sunken">Voir la daret</Link> : <Button variant="secondary" onClick={() => setMode('rule')}>Planification</Button>}
       </div>
     </FormSheet>
   );
