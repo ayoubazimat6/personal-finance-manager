@@ -14,7 +14,7 @@ const kpi = (label: string) => page.getByRole('link').filter({ hasText: new RegE
 const go = async (path: string, title: string) => { await page.goto(path); await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible(); };
 
 test.beforeAll(async ({ browser }) => {
-  sql("delete from auth.users; delete from private.owner_config; select private.set_owner_email('owner@example.test')");
+  sql("delete from auth.users; delete from private.owner_config; delete from private.push_config; select private.set_owner_email('owner@example.test')");
   context = await browser.newContext({ acceptDownloads: true });
   page = await context.newPage();
   page.on('pageerror', (e) => problems.push(e.message));
@@ -199,6 +199,76 @@ test('échéance planifiée : confirmée une seule fois, à la demande', async (
   expect(Number(sql('select count(*) from transactions'))).toBe(Number(before) + 1);
 });
 
+test('daret : cotiser, recevoir la cagnotte, continuer à cotiser', async () => {
+  const balance = Number(sql("select account_balance(id) from accounts where name = 'Banque'"));
+  await go('/darets', 'Darets');
+  await page.getByRole('button', { name: 'Ajouter ma daret' }).click();
+  await sheet().getByLabel('Nom', { exact: true }).fill('Daret du travail');
+  await sheet().getByLabel('Ma cotisation à chaque tour').fill('1000');
+  await expect(sheet().getByText(nb('Cagnotte : 10 000 DH à chaque tour.'))).toBeVisible();
+  await sheet().getByLabel('Mon tour de recevoir').selectOption('1');
+  await sheet().getByRole('button', { name: 'Créer la daret' }).click();
+  await toast('Daret créée');
+  expect(Number(sql("select account_balance(id) from accounts where name = 'Banque'"))).toBe(balance);
+  await page.getByRole('link', { name: /Daret du travail/ }).click();
+  await page.getByRole('button', { name: "J'ai payé le tour 1" }).click();
+  await sheet().getByLabel('Compte').selectOption({ label: 'Banque' });
+  await sheet().getByRole('button', { name: "Oui, c'est fait" }).click();
+  await toast('Opération enregistrée');
+  await expect(page.getByText('Le groupe te doit')).toBeVisible();
+  await page.getByRole('button', { name: "J'ai reçu la cagnotte" }).click();
+  await sheet().getByLabel('Compte').selectOption({ label: 'Banque' });
+  await sheet().getByRole('button', { name: "Oui, je l'ai reçu" }).click();
+  await expect(page.getByText('Tu dois encore cotiser', { exact: true })).toBeVisible();
+  await seesMoney(page, '9 000 DH');
+  expect(Number(sql("select account_balance(id) from accounts where name = 'Banque'"))).toBe(balance + 9000);
+  await go('/', 'Tableau de bord');
+  await expect(kpi('Revenus')).toContainText(nb('8 000 DH'));
+  await expect(kpi('Je dois')).toContainText(nb('Dont darets : 9 000 DH'));
+  await expect(kpi('Patrimoine net')).toContainText(nb('17 600 DH')); // 17 850 − 250 d'internet : la daret ne change rien
+  // Une seconde daret, déjà commencée
+  await go('/darets', 'Darets');
+  await page.getByRole('button', { name: 'Nouvelle daret' }).click();
+  await sheet().getByLabel('Nom', { exact: true }).fill('Daret famille');
+  await sheet().getByLabel('Ma cotisation à chaque tour').fill('500');
+  await sheet().getByLabel('Nombre de personnes').fill('4');
+  await sheet().getByText('Cette daret a déjà commencé').click();
+  await sheet().getByLabel('Nombre de tours déjà payés').fill('2');
+  await sheet().getByRole('button', { name: 'Créer la daret' }).click();
+  await toast('Daret créée');
+  await expect(page.getByText('2 tours payés sur 4')).toBeVisible();
+  await expect(page.getByText('1 tour payé sur 10')).toBeVisible();
+});
+
+test('rappels : charge fixe en un toucher, appareil inscrit, délai enregistré', async () => {
+  // Chromium sans interface n'a pas de service de notifications : on simule seulement la réponse du navigateur.
+  await page.addInitScript(() => {
+    let active = false;
+    const key = (n: number, c: string) => c.repeat(n);
+    const fake = { endpoint: 'https://push.example.test/appareil', toJSON: () => ({ endpoint: 'https://push.example.test/appareil', keys: { p256dh: key(87, 'A'), auth: key(22, 'B') } }), unsubscribe: async () => { active = false; return true; } };
+    Object.defineProperty(Notification, 'permission', { get: () => (active ? 'granted' : 'default') });
+    Notification.requestPermission = async () => 'granted';
+    PushManager.prototype.getSubscription = async () => (active ? (fake as unknown as PushSubscription) : null);
+    PushManager.prototype.subscribe = async () => { active = true; return fake as unknown as PushSubscription; };
+  });
+  await go('/calendrier', 'Calendrier');
+  await page.getByRole('button', { name: 'Activer les rappels' }).click();
+  await expect(page.getByRole('alert')).toContainText('pas encore configurés');
+  sql("insert into private.push_config (function_url, app_url, request_key, vapid_public) values ('https://example.test', 'https://example.test', 'x', 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM')");
+  await page.getByRole('button', { name: 'Activer les rappels' }).click();
+  await toast('Rappels activés sur cet appareil');
+  expect(sql('select count(*) from push_subscriptions')).toBe('1');
+  await page.getByRole('button', { name: 'Planifier' }).click();
+  await sheet().getByRole('button', { name: 'Salle de sport' }).click();
+  await sheet().getByLabel('Montant').fill('250');
+  await sheet().getByLabel('Me rappeler').selectOption('3');
+  await sheet().getByRole('button', { name: 'Planifier' }).click();
+  await toast('Opération planifiée');
+  expect(sql("select r.reminder_days || c.name from recurring_transactions r join categories c on c.id = r.category_id where r.name = 'Salle de sport'")).toBe('3Sport');
+  await go('/reglages', 'Réglages');
+  await expect(page.getByText('Notifications sur cet appareil')).toBeVisible();
+});
+
 test('catégories : créer, modifier, archiver', async () => {
   await go('/categories', 'Catégories');
   await page.getByRole('button', { name: 'Ajouter une sous-catégorie à Alimentation' }).click();
@@ -217,7 +287,7 @@ test('catégories : créer, modifier, archiver', async () => {
 });
 
 test('tous les écrans s’ouvrent sans erreur ni débordement', async () => {
-  for (const [path, title] of [['/', 'Tableau de bord'], ['/revenus', 'Revenus'], ['/plus', 'Plus'], ['/analyses', 'Analyses'], ['/analyses?vue=epargne', 'Analyses'], ['/analyses?vue=patrimoine', 'Analyses'], ['/analyses?vue=previsions', 'Analyses'], ['/analyses?vue=sante', 'Analyses'], ['/reglages', 'Réglages'], ['/comptes', 'Comptes'], ['/calendrier', 'Calendrier']] as const) {
+  for (const [path, title] of [['/', 'Tableau de bord'], ['/revenus', 'Revenus'], ['/plus', 'Plus'], ['/analyses', 'Analyses'], ['/analyses?vue=epargne', 'Analyses'], ['/analyses?vue=patrimoine', 'Analyses'], ['/analyses?vue=previsions', 'Analyses'], ['/analyses?vue=sante', 'Analyses'], ['/reglages', 'Réglages'], ['/comptes', 'Comptes'], ['/darets', 'Darets'], ['/calendrier', 'Calendrier']] as const) {
     for (const width of [360, 768, 1280]) {
       await page.setViewportSize({ width, height: 800 });
       await go(path, title);
@@ -229,7 +299,7 @@ test('tous les écrans s’ouvrent sans erreur ni débordement', async () => {
 });
 
 test('export CSV et sauvegarde : effacer puis restaurer à l’identique', async () => {
-  const fingerprint = () => sql("select md5(string_agg(x, '|')) from (select t::text x from (select id, type, amount, date, account_id, category_id, loan_id, recurring_id, is_unexpected from transactions order by id) t union all select p::text from (select id, principal, interest from loan_payments order by id) p union all select o::text from (select id, status, transaction_id from recurring_occurrences order by id) o union all select b::text from (select category_id, month, amount from budgets order by month) b) s");
+  const fingerprint = () => sql("select md5(string_agg(x, '|')) from (select t::text x from (select id, type, amount, date, account_id, category_id, loan_id, daret_id, recurring_id, is_unexpected from transactions order by id) t union all select p::text from (select id, principal, interest from loan_payments order by id) p union all select o::text from (select id, status, transaction_id from recurring_occurrences order by id) o union all select d::text from (select id, name, contribution, members, my_turn, opening_rounds from darets order by id) d union all select r::text from (select id, name, daret_id, reminder_days from recurring_transactions order by id) r union all select b::text from (select category_id, month, amount from budgets order by month) b) s");
   const original = fingerprint();
   await go('/reglages', 'Réglages');
   const csv = page.waitForEvent('download');
@@ -277,7 +347,7 @@ test('hors connexion : l’application prévient et n’enregistre rien', async 
 
 test('double authentification : exigée à la connexion et par la base', async () => {
   await go('/reglages', 'Réglages');
-  await page.getByRole('button', { name: 'Activer' }).click();
+  await page.getByRole('button', { name: 'Activer', exact: true }).click();
   const secret = (await sheet().locator('code').textContent())!;
   await sheet().getByLabel('Code à 6 chiffres').fill(totp(secret));
   await sheet().getByRole('button', { name: 'Vérifier et activer' }).click();
@@ -297,7 +367,7 @@ test('double authentification : exigée à la connexion et par la base', async (
   await page.getByRole('button', { name: 'Continuer' }).click();
   await expect(page.getByRole('heading', { name: 'Tableau de bord' })).toBeVisible();
   await go('/reglages', 'Réglages');
-  await page.getByRole('button', { name: 'Désactiver' }).click();
+  await page.getByRole('button', { name: 'Désactiver', exact: true }).click();
   await sheet().getByRole('button', { name: 'Désactiver' }).click();
   await toast('Double authentification désactivée');
 });

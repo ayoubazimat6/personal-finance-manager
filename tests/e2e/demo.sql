@@ -7,7 +7,7 @@ reset role; select private.seed_categories(id) from auth.users where email = 'ow
 do $$
 declare
   d0 date := (date_trunc('month', current_date) - interval '6 months')::date;
-  bank uuid; cash uuid; sav uuid; res uuid; src uuid; free uuid; car uuid; urg uuid; trip uuid; loan uuid; r_sal uuid; r_rent uuid; r_net uuid; r_loan uuid; m int; i int; d date; pay uuid;
+  bank uuid; cash uuid; sav uuid; res uuid; src uuid; free uuid; car uuid; urg uuid; trip uuid; loan uuid; r_sal uuid; r_rent uuid; r_net uuid; r_loan uuid; daret uuid; m int; i int; d date; pay uuid;
   c record;
   function_cat uuid;
 begin
@@ -45,6 +45,15 @@ begin
     if i % 30 = 0 then insert into public.transactions (type, amount, date, account_id, to_account_id) values ('transfer', 1500, d, bank, cash); end if;
     if i in (48, 121, 175) then insert into public.transactions (type, amount, date, account_id, category_id, description, is_unexpected) select 'expense', 640 + i, d, bank, id, 'Réparation imprévue', true from public.categories where name = 'Entretien véhicule'; end if;
   end loop;
+  daret := public.create_daret(jsonb_build_object('name', 'Daret du travail', 'contribution', 1000, 'members', 10, 'start_date', d0 + 2, 'my_turn', 3), bank);
+  for m in 0..9 loop
+    d := ((d0 + 2) + make_interval(months => m))::date;
+    if d <= current_date then
+      perform public.confirm_occurrence((select id from public.recurring_transactions where daret_id = daret and type = 'daret_payment'), d, d, 1000);
+      if m = 2 then perform public.confirm_occurrence((select id from public.recurring_transactions where daret_id = daret and type = 'daret_payout'), d, d, 10000); end if;
+    end if;
+  end loop;
+  perform public.create_daret(jsonb_build_object('name', 'Daret famille', 'contribution', 500, 'members', 12, 'start_date', current_date - 70, 'my_turn', 9, 'opening_rounds', 3), bank, 2);
   perform public.set_budget(null, d0, 9500);
   perform public.set_budget((select id from public.categories where name = 'Alimentation'), d0, 1900);
   perform public.set_budget((select id from public.categories where name = 'Restaurants'), d0, 250);

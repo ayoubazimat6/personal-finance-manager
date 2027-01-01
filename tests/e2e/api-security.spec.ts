@@ -6,7 +6,7 @@ import { OWNER, sql } from './local';
 /** Attaques directes sur l'API, sans passer par l'interface. */
 const env = Object.fromEntries(readFileSync('.env.local', 'utf8').split('\n').filter((l) => l.includes('=') && !l.startsWith('#')).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
 const client = () => createClient(env.VITE_SUPABASE_URL!, env.VITE_SUPABASE_PUBLISHABLE_KEY!, { auth: { persistSession: false } });
-const TABLES = ['profiles', 'app_settings', 'accounts', 'categories', 'income_sources', 'transactions', 'budgets', 'savings_goals', 'goal_allocations', 'loans', 'loan_payments', 'recurring_transactions', 'recurring_occurrences'];
+const TABLES = ['profiles', 'app_settings', 'accounts', 'categories', 'income_sources', 'transactions', 'budgets', 'savings_goals', 'goal_allocations', 'loans', 'loan_payments', 'recurring_transactions', 'recurring_occurrences', 'darets', 'push_subscriptions'];
 
 test('la clé publique seule et un compte étranger n’accèdent à rien', async () => {
   sql("delete from auth.users; delete from private.owner_config; select private.set_owner_email('owner@example.test')");
@@ -34,6 +34,10 @@ test('la clé publique seule et un compte étranger n’accèdent à rien', asyn
   expect((await intruder.from('accounts').delete().eq('id', account.id).select()).data).toEqual([]);
   expect((await intruder.from('accounts').insert({ user_id: ownerId, name: 'Faux', type: 'cash', opening_date: '2026-01-01' })).error?.code).toBe('42501');
   expect((await intruder.rpc('account_balance', { p_account_id: account.id })).data).toBeNull();
+  for (const f of ['push_public_key', 'send_test_notification']) {
+    expect((await intruder.rpc(f)).error?.code, `intrus : ${f}`).toBe('42501');
+    expect((await client().rpc(f)).error?.code, `anonyme : ${f}`).toBe('42501');
+  }
   expect((await intruder.rpc('delete_my_account')).error?.code).toBe('42501');
   await intruder.rpc('delete_all_my_data');
   expect((await client().rpc('delete_all_my_data')).error?.code).toBe('42501');
