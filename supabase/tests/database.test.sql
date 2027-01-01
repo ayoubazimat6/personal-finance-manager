@@ -163,11 +163,60 @@ select public.set_budget(tests.id('groceries'), date '2026-01-01', 1500);
 select public.set_budget(tests.id('groceries'), date '2026-03-01', 2000, true);
 select tests.ok((select array_agg(amount order by month) from public.budgets) = array[1500, 2000, 1500]::numeric[], 'budget d''un seul mois : l''ancien montant revient ensuite');
 
+-- ---------------------------------------------------------------- Darets
+insert into tests.ids select 'daret', public.create_daret(jsonb_build_object('name', 'Daret amis', 'contribution', 1000, 'members', 10, 'start_date', current_date - 1, 'my_turn', 3), tests.id('bank'));
+create temp table before_daret as select public.account_balance(tests.id('bank')) bank, (select coalesce(sum(amount), 0) from public.transactions where type in ('income', 'expense')) flows;
+select tests.ok((select count(*) from public.transactions where daret_id = tests.id('daret')) = 0, 'créer une daret n''enregistre aucun paiement');
+select tests.ok((select amount = 1000 and end_date = (start_date + interval '9 months')::date from public.recurring_transactions where daret_id = tests.id('daret') and type = 'daret_payment'), 'dix cotisations planifiées, jusqu''au dernier tour');
+select tests.ok((select amount = 10000 and start_date = ((current_date - 1) + interval '2 months')::date from public.recurring_transactions where daret_id = tests.id('daret') and type = 'daret_payout'), 'cagnotte de 10 000 planifiée au tour 3');
+select public.confirm_occurrence((select id from public.recurring_transactions where daret_id = tests.id('daret') and type = 'daret_payment'), current_date - 1, current_date - 1, 1000);
+select tests.ok(public.account_balance(tests.id('bank')) = (select bank - 1000 from before_daret), 'la cotisation sort du compte');
+select public.confirm_occurrence(r.id, r.start_date, current_date - 1, 10000) from public.recurring_transactions r where r.daret_id = tests.id('daret') and r.type = 'daret_payout';
+select tests.ok(public.account_balance(tests.id('bank')) = (select bank + 9000 from before_daret), 'la cagnotte entre sur le compte');
+select tests.ok((select sum(amount) from public.transactions where type in ('income', 'expense')) = (select flows from before_daret), 'une daret n''est ni un revenu ni une dépense');
+select tests.rejects(format($$select public.update_daret(%L, 'Daret amis', 5, %L, 1, null)$$, tests.id('daret'), tests.id('bank')), 'déjà reçue', 'le tour ne change plus après la cagnotte');
+select tests.rejects(format($$insert into public.transactions (type, amount, date, account_id) values ('daret_out', 5, current_date - 1, %L)$$, tests.id('bank')), '23514', 'une cotisation appartient toujours à une daret');
+insert into tests.ids select 'daret2', public.create_daret(jsonb_build_object('name', 'Daret famille', 'contribution', 500, 'members', 4, 'start_date', current_date - 70, 'opening_rounds', 2), tests.id('bank'), 3);
+select tests.ok((select count(*) from public.recurring_transactions where daret_id = tests.id('daret2')) = 1, 'tour inconnu : aucune cagnotte planifiée');
+select public.update_daret(tests.id('daret2'), 'Daret maison', 4, tests.id('bank'), 2, null);
+select tests.ok((select string_agg(type || name || amount || reminder_days, ',' order by type) from public.recurring_transactions where daret_id = tests.id('daret2')) = 'daret_paymentDaret maison500.002,daret_payoutCagnotte : Daret maison2000.002', 'connaître son tour planifie la cagnotte');
+select tests.rejects($$select public.create_daret('{"name":"X","contribution":10,"members":3,"my_turn":4,"start_date":"2026-01-01"}', null)$$, '23514', 'un tour au-delà du nombre de personnes est refusé');
+
+-- ---------------------------------------------------------------- Rappels
+select tests.ok(private.step_date('2026-01-31', 'monthly', 1, 1) = '2026-02-28' and private.step_date('2026-01-31', 'monthly', 1, 2) = '2026-03-31', 'le 31 reste le 31 après un mois court');
+update public.recurring_transactions set active = false;
+with r as (insert into public.recurring_transactions (name, type, amount, account_id, frequency, start_date, reminder_days) values
+  ('Loyer', 'expense', 3000, tests.id('bank'), 'monthly', '2030-01-31', 2), ('Salle de sport', 'expense', 250, tests.id('bank'), 'weekly', '2030-01-07', 0),
+  ('Sans rappel', 'expense', 10, tests.id('bank'), 'daily', '2030-01-01', null) returning id, name) insert into tests.ids select name, id from r;
+insert into public.recurring_occurrences (recurring_id, due_date, status) values (tests.id('Salle de sport'), '2030-03-04', 'skipped');
+reset role;
+create function tests.reminders(at timestamptz) returns text language sql as $$ select coalesce(string_agg(title || ' / ' || body, ' ; ' order by title), '') from private.pending_reminders(at) $$;
+select tests.ok(tests.reminders('2030-02-26 07:00+01') = '', 'aucun rappel avant l''heure choisie');
+select tests.ok(tests.reminders('2030-02-26 12:00+01') = 'Loyer / À payer dans 2 jours, le 28/02', 'rappel deux jours avant, fin de mois comprise');
+select tests.ok(tests.reminders('2030-02-27 12:00+01') = '', 'pas de rappel entre les deux');
+select tests.ok(tests.reminders('2030-02-28 12:00+01') = 'Loyer / À payer aujourd''hui', 'rappel le jour même');
+select tests.ok(tests.reminders('2030-03-04 12:00+01') = '' and tests.reminders('2030-03-11 12:00+01') like 'Salle de sport%', 'une échéance annulée ne sonne pas, la suivante oui');
+insert into public.recurring_occurrences (user_id, recurring_id, due_date, status, override_date, override_amount) values (tests.id('owner'), tests.id('Loyer'), '2030-03-31', 'modified', '2030-03-20', 3200);
+update public.app_settings set reminder_show_amount = true;
+select tests.ok(tests.reminders('2030-03-20 12:00+01') = 'Loyer / À payer aujourd''hui : 3 200 DH' and tests.reminders('2030-03-31 12:00+01') = '', 'échéance déplacée : rappel à la nouvelle date, avec le montant si demandé');
+select tests.ok((select count(*) from private.claim_reminders()) = 0, 'sans appareil inscrit, aucun rappel n''est consommé');
+insert into private.reminder_log values (tests.id('Loyer'), '2030-02-28', '2030-02-28');
+select tests.ok(tests.reminders('2030-02-28 18:00+01') = '', 'un rappel ne part qu''une fois');
+update public.app_settings set reminder_show_amount = false;
+delete from public.recurring_transactions where name in ('Loyer', 'Salle de sport', 'Sans rappel');
+update public.recurring_transactions set active = true;
+insert into public.push_subscriptions (user_id, endpoint, p256dh, auth) values (tests.id('owner'), 'https://push.example.test/abc', repeat('A', 87), repeat('B', 22));
+set local role authenticated;
+select tests.rejects($$insert into public.push_subscriptions (endpoint, p256dh, auth) values ('http://interne/', repeat('A', 87), repeat('B', 22))$$, '23514', 'adresse de notification non chiffrée refusée');
+select tests.rejects($$select public.send_test_notification()$$, 'pas encore configurés', 'notification d''essai : message clair tant que rien n''est configuré');
+select tests.rejects($$select * from private.push_config$$, 'permission denied', 'secrets d''envoi illisibles depuis l''application');
+select tests.rejects($$select private.call_reminders('{}')$$, 'permission denied', 'l''envoi ne se déclenche pas directement');
+
 -- Sauvegarde puis restauration : même contenu au retour
 create function tests.dump() returns jsonb language plpgsql as $$
 declare t text; d jsonb := '{}'; rows jsonb;
 begin
-  foreach t in array array['accounts','categories','income_sources','savings_goals','loans','recurring_transactions','loan_payments','transactions','goal_allocations','budgets','recurring_occurrences'] loop
+  foreach t in array array['accounts','categories','income_sources','savings_goals','loans','darets','recurring_transactions','loan_payments','transactions','goal_allocations','budgets','recurring_occurrences'] loop
     execute format('select coalesce(jsonb_agg(to_jsonb(x) order by x.id), ''[]'') from public.%I x', t) into rows;
     d := d || jsonb_build_object(t, rows);
   end loop;
@@ -176,8 +225,14 @@ end $$;
 create temp table snap as select tests.dump() d;
 select public.restore_backup((select d from snap));
 select tests.ok((select d -> 'data' = tests.dump() -> 'data' or
-  (select bool_and((d -> 'data' -> k) = (tests.dump() -> 'data' -> k)) from unnest(array['accounts','categories','transactions','loans','loan_payments','goal_allocations','budgets','recurring_occurrences','recurring_transactions']) k) from snap),
+  (select bool_and((d -> 'data' -> k) = (tests.dump() -> 'data' -> k)) from unnest(array['darets','accounts','categories','transactions','loans','loan_payments','goal_allocations','budgets','recurring_occurrences','recurring_transactions']) k) from snap),
   'une sauvegarde restaurée est identique à l''original');
+select public.restore_backup((select jsonb_set(d #- '{data,darets}', '{data}', ((d -> 'data') - 'darets') || jsonb_build_object(
+  'transactions', (select coalesce(jsonb_agg(x), '[]') from jsonb_array_elements(d -> 'data' -> 'transactions') x where x ->> 'daret_id' is null),
+  'recurring_transactions', (select coalesce(jsonb_agg(x - 'daret_id' - 'reminder_days'), '[]') from jsonb_array_elements(d -> 'data' -> 'recurring_transactions') x where x ->> 'daret_id' is null),
+  'recurring_occurrences', (select coalesce(jsonb_agg(x), '[]') from jsonb_array_elements(d -> 'data' -> 'recurring_occurrences') x where x ->> 'recurring_id' in (select r ->> 'id' from jsonb_array_elements(d -> 'data' -> 'recurring_transactions') r where r ->> 'daret_id' is null)))) from snap));
+select tests.ok((select count(*) from public.darets) = 0 and (select count(*) from public.transactions) > 0, 'une sauvegarde faite avant les darets reste restaurable');
+select public.restore_backup((select d from snap));
 select tests.rejects($$select public.restore_backup('{"format":"autre"}')$$, 'compatible', 'fichier étranger refusé à la restauration');
 
 -- ---------------------------------------------------------------- Accès non autorisés
@@ -193,6 +248,8 @@ select tests.ok(tests.affected(format('update public.%I set updated_at = now()',
 select tests.ok(tests.affected(format('delete from public.%I', tablename)) = 0, 'intrus connecté : 0 ligne supprimée dans ' || tablename) from all_tables order by tablename;
 select tests.rejects($$insert into public.accounts (name, type, opening_date) values ('x', 'cash', current_date - 1)$$, 'row-level security', 'intrus : insertion à son nom refusée');
 select tests.rejects(format($$insert into public.accounts (user_id, name, type, opening_date) values (%L, 'x', 'cash', current_date - 1)$$, tests.id('owner')), 'row-level security', 'intrus : insertion au nom du propriétaire refusée');
+select tests.rejects($$select public.send_test_notification()$$, 'refusé', 'intrus : aucune notification');
+select tests.rejects($$select public.push_public_key()$$, 'refusé', 'intrus : clé d''envoi refusée');
 select tests.rejects($$select public.delete_my_account()$$, 'refusé', 'intrus : suppression de compte refusée');
 select tests.rejects($$select public.restore_default_categories()$$, 'refusé', 'intrus : fonctions privilégiées refusées');
 select tests.rejects($$select * from private.app_owner$$, 'permission denied', 'identité du propriétaire illisible');
