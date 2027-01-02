@@ -222,8 +222,13 @@ begin
   end loop;
   return jsonb_build_object('format', 'personal-finance-manager', 'version', 1, 'data', d || jsonb_build_object('app_settings', (select to_jsonb(s) from public.app_settings s)));
 end $$;
+select tests.rejects($$update public.app_settings set daily_min = 2500, daily_max = 2000$$, 'daily_range', 'fourchette du quotidien inversée refusée');
+select tests.rejects($$update public.app_settings set daily_min = 100$$, 'daily_range', 'fourchette du quotidien incomplète refusée');
+update public.app_settings set daily_min = 1200, daily_max = 1500.50;
 create temp table snap as select tests.dump() d;
+update public.app_settings set daily_min = null, daily_max = null;
 select public.restore_backup((select d from snap));
+select tests.ok((select daily_min = 1200 and daily_max = 1500.50 from public.app_settings), 'la fourchette du quotidien revient avec la sauvegarde');
 select tests.ok((select d -> 'data' = tests.dump() -> 'data' or
   (select bool_and((d -> 'data' -> k) = (tests.dump() -> 'data' -> k)) from unnest(array['darets','accounts','categories','transactions','loans','loan_payments','goal_allocations','budgets','recurring_occurrences','recurring_transactions']) k) from snap),
   'une sauvegarde restaurée est identique à l''original');
