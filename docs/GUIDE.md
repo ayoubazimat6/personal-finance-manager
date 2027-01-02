@@ -25,6 +25,8 @@ Tu veux saisir des mois passés ? Donne au compte une date de départ plus ancie
 | Utiliser l'argent d'un objectif | Objectif > Verser ou libérer > Libérer, puis saisis la dépense |
 | Prêter de l'argent | Dettes et prêts > On me doit > Ajouter |
 | Payer en plusieurs fois | Dettes et prêts > Je dois > « achat payé en plusieurs fois » |
+| Obtenir le relevé d'un mois, d'une année ou de dates précises | Plus > Relevés, puis Télécharger le PDF |
+| Savoir si le quotidien reste dans l'habitude | Plus > Relevés > Indiquer ma fourchette habituelle |
 | Suivre une daret | Plus > Darets > Nouvelle daret |
 | Reprendre une daret déjà commencée | Même écran, « Cette daret a déjà commencé » |
 | Être prévenu avant le loyer ou la salle de sport | Plus > Calendrier > Activer les rappels, puis Planifier |

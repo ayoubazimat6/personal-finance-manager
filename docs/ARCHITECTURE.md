@@ -38,6 +38,7 @@ Téléphone / ordinateur                        Supabase
 | Service worker maison (40 lignes) plutôt que vite-plugin-pwa | Ses dépendances avaient des vulnérabilités connues ; et la liste mise en cache se lit d'un coup d'œil |
 | Connexion « implicite » plutôt que PKCE | Les liens d'e-mail s'ouvrent souvent hors de l'application installée |
 | Vercel | HTTPS, en-têtes personnalisés pour la CSP, déploiement à chaque envoi sur GitHub |
+| PDF fabriqué dans le navigateur | Aucune donnée n'est envoyée pour l'obtenir. Une seule mise en page (`features/statements/sheet.ts`) dessine l'aperçu et le fichier |
 | Une seule Edge Function, `rappels` | Envoyer une notification exige une clé privée, impossible dans le navigateur. Elle n'est appelée que par la base, avec un secret |
 | Une daret = ses planifications | Calendrier, confirmation, report, prévisions et rappels fonctionnent sans code particulier |
 

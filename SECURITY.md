@@ -13,6 +13,8 @@ Côté application : CSP stricte sans script ni style en ligne, HTTPS forcé, au
 
 **Rappels.** La fonction `rappels` refuse tout appel sans le secret connu de la base seule. Ce secret et la clé d'envoi sont générés sur place, rangés dans le schéma `private`, jamais affichés ni versionnés. Les messages sont chiffrés jusqu'au téléphone ; par défaut ils contiennent le nom de l'échéance, pas le montant.
 
+**Relevés PDF.** Ils sont créés sur l'appareil et ne passent par aucun serveur. Le fichier téléchargé n'est pas chiffré : à ranger dans un endroit privé.
+
 ## Critères d'acceptation et preuves
 
 | # | Critère | Vérifié par |

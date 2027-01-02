@@ -15,6 +15,7 @@ Elle répond à ces questions : combien ai-je vraiment ? où part mon argent ? c
 | Objectifs | Effort mensuel, date estimée, priorités, solutions si la date est menacée |
 | Dettes et prêts | Capital, intérêts et frais séparés, remboursements partiels ou anticipés |
 | Darets | Plusieurs épargnes collectives : tours, cagnotte, ce qui reste à cotiser |
+| Relevés | Mois, trimestre, année ou dates au choix : synthèse à l'écran et PDF |
 | Calendrier | Charges fixes et échéances, avec rappels sur le téléphone : rien n'est réel sans confirmation |
 | Analyses | Dépenses, épargne, patrimoine, prévisions à 12 mois, santé financière expliquée |
 | Réglages | Double authentification, sauvegarde et restauration, export CSV, thème |

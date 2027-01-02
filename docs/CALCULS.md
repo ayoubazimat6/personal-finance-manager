@@ -48,6 +48,15 @@ Tout vit dans `src/lib/finance/`, testé par `tests/unit/`. Les montants sont de
 - **Comparaison** : un mois en cours se compare au même nombre de jours du mois précédent. Aucune comparaison si le suivi n'avait pas commencé.
 - Un remboursement de frais est compté comme revenu : utilise la catégorie « Remboursements de frais » pour l'isoler.
 
+## Relevés
+
+- **Solde final** = solde de départ + chaque mouvement listé. Vérifié sur 200 scénarios aléatoires, et le solde final d'un mois est toujours le solde de départ du suivant.
+- **Premier relevé** : le départ est le solde d'ouverture des comptes. Un compte ajouté plus tard apparaît dans « Comptes ajoutés ».
+- **Période en cours** : arrêtée à aujourd'hui, comparée aux mêmes jours de la période précédente.
+- **Charges fixes + quotidien + imprévus = dépenses.** Le quotidien regroupe les catégories variables sans les imprévus.
+- **Quotidien par mois** : le total pour un mois ; au-delà, le total ÷ le nombre de mois suivis, un mois entamé comptant pour sa part de jours.
+- **Mon argent qui n'est pas avec moi** = prêts à récupérer + darets dont la position est positive, à la fin de la période.
+
 ## Budgets
 
 Un montant vaut pour son mois et les suivants, jusqu'au prochain changement. Une catégorie inclut ses sous-catégories. « Reste du budget » utilise le budget global ; à défaut, la somme des catégories, sans recompter une sous-catégorie déjà couverte. Seuils par défaut : 70, 85, 100 %.

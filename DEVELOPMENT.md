@@ -29,13 +29,13 @@ Les tests refusent toute base distante. `tests/e2e/demo.sql` remplit une base lo
 
 ## État
 
-Fait et testé, en local puis à chaque envoi par GitHub Actions sur la pile Supabase officielle : les modules, darets comprises, l'authentification complète (confirmation, mot de passe oublié, TOTP), la RLS, la sauvegarde et la restauration, la PWA.
+Fait et testé, en local puis à chaque envoi par GitHub Actions sur la pile Supabase officielle : les modules, darets et relevés PDF compris, l'authentification complète (confirmation, mot de passe oublié, TOTP), la RLS, la sauvegarde et la restauration, la PWA.
 
-| Vérification | Résultat au 01/01/2027 |
+| Vérification | Résultat au 02/01/2027 |
 |---|---|
-| Moteur financier | 50 tests |
-| Sécurité et intégrité en base | 154 contrôles |
-| Parcours complets et attaques de l'API | 21 tests, en-têtes de production actifs |
+| Moteur financier | 64 tests |
+| Sécurité et intégrité en base | 157 contrôles |
+| Parcours complets et attaques de l'API | 22 tests, en-têtes de production actifs |
 | Accessibilité (axe, WCAG AA, clair et sombre) | aucune violation sur 14 vues |
 
 Production (31/12/2026) : base Supabase dédiée créée à Paris, schéma identique à celui des tests (empreintes comparées objet par objet), application déployée sur Vercel, lecture anonyme refusée par l'API en ligne.
