@@ -19,6 +19,6 @@ export const rule = (o: Partial<RecurringRule> & Pick<RecurringRule, 'account_id
 
 export const data = (o: Partial<FinanceData> = {}): FinanceData => ({
   today: '2026-06-15',
-  settings: { currency: 'MAD', currency_label: 'DH', timezone: 'Africa/Casablanca', date_format: 'DD/MM/YYYY', budget_info_pct: 70, budget_warning_pct: 85, budget_limit_pct: 100, savings_rate_target: 20, emergency_months: 3, auto_logout_minutes: null, reminder_hour: 9, reminder_show_amount: false },
+  settings: { currency: 'MAD', currency_label: 'DH', timezone: 'Africa/Casablanca', date_format: 'DD/MM/YYYY', budget_info_pct: 70, budget_warning_pct: 85, budget_limit_pct: 100, savings_rate_target: 20, emergency_months: 3, auto_logout_minutes: null, reminder_hour: 9, reminder_show_amount: false, daily_min: null, daily_max: null },
   accounts: [], categories: [], sources: [], transactions: [], budgets: [], goals: [], allocations: [], loans: [], loanPayments: [], darets: [], rules: [], occurrences: [], ...o,
 });

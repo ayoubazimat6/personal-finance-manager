@@ -58,5 +58,6 @@ begin
   perform public.set_budget((select id from public.categories where name = 'Alimentation'), d0, 1900);
   perform public.set_budget((select id from public.categories where name = 'Restaurants'), d0, 250);
   perform public.set_budget((select id from public.categories where name = 'Transport'), d0, 700);
+  update public.app_settings set daily_min = 1800, daily_max = 2300;
 end $$;
 commit;

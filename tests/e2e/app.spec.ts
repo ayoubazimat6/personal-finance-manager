@@ -269,6 +269,42 @@ test('rappels : charge fixe en un toucher, appareil inscrit, délai enregistré'
   await expect(page.getByText('Notifications sur cet appareil')).toBeVisible();
 });
 
+test('relevé : période au choix, fourchette du quotidien, PDF conforme à l’aperçu', async () => {
+  sql("update transactions set description = 'قفة السوق' where id = (select id from transactions where type = 'expense' and account_id is not null order by id limit 1)");
+  await go('/', 'Tableau de bord');
+  await page.getByRole('link', { name: 'Relevé en PDF' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Relevés' })).toBeVisible();
+  const total = nb(`${Number(sql("select sum(account_balance(id)) from accounts where archived_at is null")).toLocaleString('fr-FR').replace(/\s/g, ' ')} DH`);
+  await expect(page.locator('dl').first()).toContainText(total);
+  await expect(page.getByText('Total à récupérer')).toBeVisible();
+  await page.getByRole('button', { name: 'Indiquer ma fourchette habituelle' }).click();
+  await sheet().getByLabel('Entre').fill('3000');
+  await sheet().getByLabel('Et', { exact: true }).fill('1000');
+  await expect(sheet().getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+  await sheet().getByLabel('Et', { exact: true }).fill('4000');
+  await sheet().getByRole('button', { name: 'Enregistrer' }).click();
+  await toast('Fourchette enregistrée');
+  await expect(page.getByText(nb('Fourchette habituelle : 3 000 DH à 4 000 DH par mois.'))).toBeVisible();
+  expect(sql("select daily_min || ' ' || daily_max from app_settings")).toBe('3000.00 4000.00');
+
+  await page.getByText('Année', { exact: true }).click();
+  await expect(page.getByRole('heading', { level: 2, name: /^Année \d{4}$/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Aperçu du PDF' }).click();
+  await expect(page.getByText(/^Page 1 sur \d+$/)).toBeVisible();
+  await expect(page.locator('svg text', { hasText: total }).first()).toBeVisible();
+  await expect(page.locator('svg text', { hasText: 'قفة السوق' })).toBeVisible();
+  const pages = await page.locator('svg[aria-label^="Page "]').count();
+  const saved = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Télécharger le PDF' }).click();
+  const file = await saved;
+  expect(file.suggestedFilename()).toMatch(/^releve-\d{4}\.pdf$/);
+  const pdf = readFileSync(await file.path(), 'latin1');
+  expect(pdf.startsWith('%PDF-')).toBe(true);
+  expect(pdf.match(/\/Type \/Page\b(?!s)/g)).toHaveLength(pages);
+  await page.getByText('Joindre la liste des opérations').click();
+  await expect(page.locator('svg text', { hasText: /^Les opérations/ })).toHaveCount(0);
+});
+
 test('catégories : créer, modifier, archiver', async () => {
   await go('/categories', 'Catégories');
   await page.getByRole('button', { name: 'Ajouter une sous-catégorie à Alimentation' }).click();
@@ -287,7 +323,7 @@ test('catégories : créer, modifier, archiver', async () => {
 });
 
 test('tous les écrans s’ouvrent sans erreur ni débordement', async () => {
-  for (const [path, title] of [['/', 'Tableau de bord'], ['/revenus', 'Revenus'], ['/plus', 'Plus'], ['/analyses', 'Analyses'], ['/analyses?vue=epargne', 'Analyses'], ['/analyses?vue=patrimoine', 'Analyses'], ['/analyses?vue=previsions', 'Analyses'], ['/analyses?vue=sante', 'Analyses'], ['/reglages', 'Réglages'], ['/comptes', 'Comptes'], ['/darets', 'Darets'], ['/calendrier', 'Calendrier']] as const) {
+  for (const [path, title] of [['/', 'Tableau de bord'], ['/revenus', 'Revenus'], ['/plus', 'Plus'], ['/releves', 'Relevés'], ['/releves?type=annee&vue=pdf', 'Relevés'], ['/analyses', 'Analyses'], ['/analyses?vue=epargne', 'Analyses'], ['/analyses?vue=patrimoine', 'Analyses'], ['/analyses?vue=previsions', 'Analyses'], ['/analyses?vue=sante', 'Analyses'], ['/reglages', 'Réglages'], ['/comptes', 'Comptes'], ['/darets', 'Darets'], ['/calendrier', 'Calendrier']] as const) {
     for (const width of [360, 768, 1280]) {
       await page.setViewportSize({ width, height: 800 });
       await go(path, title);
