@@ -102,7 +102,7 @@ export default function DashboardPage() {
         {grid(stateKpis, true)}
       </Section>
 
-      <Section title="Sur la période" className="mt-10">
+      <Section title="Sur la période" className="mt-10" action={<Link to="/releves" className="inline-flex min-h-10 items-center font-medium text-accent">Relevé en PDF</Link>}>
         <PeriodFilter value={period} />
         {grid(flowKpis)}
         <div className="mt-10 grid gap-10 lg:grid-cols-2">

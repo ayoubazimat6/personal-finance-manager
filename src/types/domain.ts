@@ -31,6 +31,9 @@ export interface Settings {
   auto_logout_minutes: number | null;
   reminder_hour: number;
   reminder_show_amount: boolean;
+  /** Fourchette mensuelle habituelle des dépenses du quotidien. */
+  daily_min: Cents | null;
+  daily_max: Cents | null;
 }
 
 export interface Account {

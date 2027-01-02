@@ -23,6 +23,7 @@ const DaretsPage = lazy(() => import('./pages/DaretsPage'));
 const DaretPage = lazy(() => import('./pages/DaretPage'));
 const CalendarPage = lazy(() => import('./pages/CalendarPage'));
 const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage'));
+const StatementsPage = lazy(() => import('./pages/StatementsPage'));
 const CategoriesPage = lazy(() => import('./pages/CategoriesPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 
@@ -71,6 +72,7 @@ function Main() {
           <Route path="darets" element={<DaretsPage />} />
           <Route path="darets/:id" element={<DaretPage />} />
           <Route path="calendrier" element={<CalendarPage />} />
+          <Route path="releves" element={<StatementsPage />} />
           <Route path="analyses" element={<AnalyticsPage />} />
           <Route path="categories" element={<CategoriesPage />} />
           <Route path="reglages" element={<SettingsPage />} />

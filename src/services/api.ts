@@ -28,7 +28,7 @@ interface Spec<T> { columns: Column<T>[]; money: Column<T>[] }
 const spec = <T>(columns: Column<T>[], money: Column<T>[] = []): Spec<T> => ({ columns, money });
 
 const SPECS: { [K in TableName]: Spec<Tables[K]> } = {
-  app_settings: spec<Settings>(['currency', 'currency_label', 'timezone', 'date_format', 'budget_info_pct', 'budget_warning_pct', 'budget_limit_pct', 'savings_rate_target', 'emergency_months', 'auto_logout_minutes', 'reminder_hour', 'reminder_show_amount']),
+  app_settings: spec<Settings>(['currency', 'currency_label', 'timezone', 'date_format', 'budget_info_pct', 'budget_warning_pct', 'budget_limit_pct', 'savings_rate_target', 'emergency_months', 'auto_logout_minutes', 'reminder_hour', 'reminder_show_amount'], ['daily_min', 'daily_max']),
   accounts: spec<Account>(['id', 'name', 'type', 'opening_date', 'sort_order', 'archived_at'], ['opening_balance']),
   categories: spec<Category>(['id', 'parent_id', 'kind', 'name', 'icon', 'color', 'nature', 'system_key', 'sort_order', 'archived_at']),
   income_sources: spec<IncomeSource>(['id', 'name', 'type', 'archived_at']),
@@ -88,7 +88,7 @@ export const remove = (table: Exclude<TableName, 'app_settings'>, id: string): P
 
 export async function saveSettings(values: Partial<Settings>): Promise<void> {
   const { data } = await supabase.auth.getSession();
-  await check(supabase.from('app_settings').update(values).eq('user_id', data.session?.user.id ?? '').select('id').single());
+  await check(supabase.from('app_settings').update(encode('app_settings', values)).eq('user_id', data.session?.user.id ?? '').select('id').single());
 }
 
 async function rpc<T = void>(name: string, args: Row = {}): Promise<T> {

@@ -8,3 +8,4 @@ export * from './forecast';
 export * from './goals';
 export * from './health';
 export * from './insights';
+export * from './statement';

@@ -25,11 +25,13 @@ export function transactionsCsv(d: FinanceData): string {
   return `\ufeff${[header.join(';'), ...rows].join('\r\n')}\r\n`;
 }
 
-export function download(filename: string, content: string, type: string): void {
-  const url = URL.createObjectURL(new Blob([content], { type }));
+export const download = (filename: string, content: string, type: string): void => saveBlob(filename, new Blob([content], { type }));
+
+export function saveBlob(filename: string, blob: Blob): void {
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;
   a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }

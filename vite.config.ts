@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { loadEnv } from 'vite';
@@ -29,6 +30,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), tailwindcss(), pwa()],
+    resolve: { alias: Object.fromEntries(['html2canvas', 'dompurify', 'canvg'].map((name) => [name, fileURLToPath(new URL('src/features/statements/unused.ts', import.meta.url))])) },
     build: { assetsInlineLimit: 0, sourcemap: false, chunkSizeWarningLimit: 600 },
     preview: { headers, port: 4173, strictPort: true },
     test: { include: ['tests/unit/**/*.test.ts'] },
